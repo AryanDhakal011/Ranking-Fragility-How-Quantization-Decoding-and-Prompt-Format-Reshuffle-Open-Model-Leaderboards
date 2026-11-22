@@ -10,3 +10,10 @@
 - Ran six paired Q4_K_M pilot items with a blank-line stop in a separate shard. Cap hits fell from six to three with all parsed labels matching. The six-item T4 smoke produced zero cap hits. These are pilot diagnostics.
 - Confirmed 77 passing local tests and a clean lint pass. Verified that core execution fails before the registration tag and leaves no raw core directory. Notebook JSON and Python cells passed static validation.
 - Built and visually checked both three-page protocol PDFs. A duplicate BibTeX style declaration was removed and the builds were rerun successfully. Three explicit result placeholders remain. The final asset gate rejected the incomplete build.
+
+## 2026-11-22 evening
+
+- Authenticated the Kaggle CLI and created a private pilot source dataset. A relative forward-slash upload directory triggered a Windows CLI staging-path error. Using the resolved native path succeeded.
+- Launched private notebook version 1 on the T4 accelerator. The runtime detected two Tesla T4 devices with driver 580.178.04. Version 1 stopped during environment setup when the branch-only bundle left the worktree empty. Preserved the log in .local/kaggle-output/v1.
+- Added and locally tested an explicit main checkout against the same uploaded bundle. Submitted version 2. The account quota endpoint reported 30.00 weekly GPU hours, about 0.01 used, with a reset at 05:45 Nepal time on November 28.
+- Reserved and verified 200 additional MMLU parity IDs. Started the Qwen3-1.7B Q4_K_M T4 CPU baseline on those IDs.
