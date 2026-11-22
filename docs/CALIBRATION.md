@@ -1,0 +1,27 @@
+# Calibration record
+
+## Host and artifacts
+
+The Windows CPU build identifies itself as llama.cpp b12631 from the pinned source commit. Qwen3-1.7B was downloaded at its pinned Hugging Face revision, converted to an F16 GGUF, and quantized locally to Q4_K_M. Both checkpoints passed a brief generation check. Checksums are in configs/artifacts.json.
+
+Constrained greedy scoring matched the highest-ranked allowed single-token letter on 100 of 100 CPU pilot comparisons for the F16 artifact. The check used 50 MMLU T0 items and 50 ARC T4 items. Token ranks came from an unconstrained pass. This checks those configurations on one CPU model.
+
+## MMLU CPU runs
+
+| Precision | Template | Rows | Token-cap hits | Strict rejects |
+| --- | --- | ---: | ---: | ---: |
+| F16 | T0 | 60 | 60 | 7 |
+| Q4_K_M | T0 | 60 | 60 | 1 |
+| F16 | T4 | 37 of 60 | 6 | 6 |
+| Q4_K_M | T4 | 43 of 60 | 11 | 10 |
+
+Each T0 cell ran at approximately 0.12 items per second under concurrent CPU loads. These timings describe the local engineering run. CUDA duration and isolated CPU/GPU throughput remain to be measured. Both T4 sessions stopped at the runner time limit and retain resumable shards.
+
+T0 frequently continued the benchmark format past the first answer and sometimes reproduced pieces of item text. A separate paired diagnostic on the first six Q4_K_M T0 pilot items added a blank-line stop. Cap hits fell from six to three, with matching strict and lenient predictions on all six. The small diagnostic validates the code path and motivates a wider pilot comparison. The study protocol still needs a predeclared stop and cell-review rule.
+
+## Outstanding measurements
+
+- Measure prefill, decode and end-to-end throughput on a verified CUDA device. Record the model, quantization, slot count, runtime and driver, GPU model and usage.
+- Run the disjoint pilot across the final candidate roster, validate tokenizer behavior and measure backend parity and within-backend batch agreement.
+- Record cell quality and context-specific stop behavior. Convert throughput into a tiered projection with a rerun reserve.
+- Select and record the final grid and cuts, validate the planned inferential tests and freeze the registration.

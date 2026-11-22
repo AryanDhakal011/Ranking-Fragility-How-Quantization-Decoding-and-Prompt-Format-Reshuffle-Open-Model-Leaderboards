@@ -1,0 +1,14 @@
+# Research decisions
+
+## 2026-11-22
+
+- Start a separate Git repository in the empty Ranking Fragility Research folder. The PMForge workspace serves a different project.
+- Keep the handoff's title question and use a descriptive subtitle. The audit supports a tightly scoped joint design. Position the project as building on existing uncertainty, prompt-perturbation and answer-scoring work.
+- Pin llama.cpp build b12631 to commit e300919cc704ddde3a8a8346a8714f57eeeee71b. Using its prebuilt Windows CPU binary avoids an immediate compiler install and preserves the planned CPU/CUDA source lineage. The CUDA build remains to be tested.
+- Prepare ungated fallback models SmolLM2 and Granite for Llama and Gemma if approvals are unavailable at the end of Phase C. Prefer them over an additional Qwen-family model with a separate research license. Retain the six intended candidates pending the access and conversion checks.
+- Generate fixed subsets from repository-revision row indices. For MMLU, shuffle within subject and use round-robin ordering. Stratification means the estimand refers to the study's subject-balanced item mixture. Consider stratified-resampling sensitivity before preregistration.
+- Use tokenizer IDs for all native completion calls. For chat prompts, parse special tokens from the template output and skip implicit BOS insertion. Validate template-specific start tokens on candidate models during the pilot.
+- Preserve the handoff's S1 parser semantics. A leading capital A followed by whitespace can count as an answer even when it starts an English sentence. Measure this limitation in an extractor sensitivity audit or report it explicitly.
+- For descriptive decisive-pair intervals, evaluate the exact discrete paired bootstrap distribution at zero inside each outer item resample. Conditional on the number of sampled discordances, the count favoring one model is binomial. This avoids unstable inner Monte Carlo decisions at the confidence threshold.
+- Use orthogonal sums of squares on a complete balanced subgrid, explicitly including the highest interaction as a descriptive term. This avoids treating that term as an independently measured error and permits all model interactions to be counted. For a cut that removes selected quant-template combinations, restrict H2 to complete shared quant levels and report the restriction prospectively.
+- Treat no decisive reference pairs and one-class predictor folds as undefined. A null or inconclusive result cannot support a robustness certificate without a prespecified practical margin and sufficiently small upper uncertainty bound.

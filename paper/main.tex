@@ -1,0 +1,156 @@
+\documentclass[11pt]{article}
+\usepackage[review]{acl}
+\usepackage{times,latexsym,amsmath,booktabs,graphicx}
+\usepackage[T1]{fontenc}
+\usepackage{microtype,inconsolata}
+\newif\ifshortpaper
+\ifdefined\ShortPaper\shortpapertrue\fi
+\input{generated/macros}
+\title{Does Your Leaderboard Survive the Laptop?\\
+Ranking Stability of Small Language Models Across Deployment Settings}
+\author{Research protocol draft}
+\begin{document}
+\maketitle
+\begin{abstract}
+Model leaderboards compare language models under fixed evaluation settings,
+while a deployment can change model precision, prompt format, and the
+procedure that turns an output into a score. We describe a paired study of
+whether those changes reorder small instruction-tuned language models. A
+fixed full-precision reference and shared benchmark items make it possible
+to compare each model pair across conditions. Our primary outcome counts
+reversals only when the comparison is decisive in both the reference and the
+deployment condition. We also measure the accuracy cost of choosing the
+reference winner, decompose model-by-condition variation, and distinguish
+format rejection from errors on accepted answers. A held-out benchmark
+analysis is designed to test whether a small number of deployment probes
+improves reversal prediction over the reference margin alone. This protocol
+draft precedes the confirmatory run. Calibration and empirical results are
+pending.
+\end{abstract}
+
+\section{Introduction}
+A benchmark comparison is made under a particular combination of model
+weights, prompts, and scoring rules. Consider a practitioner choosing between
+two similarly sized models from a full-precision benchmark and then running
+the chosen model with a quantized checkpoint, its chat template, and a
+generative response parser. Good accuracy under either setup is compatible
+with disagreement over which model to deploy.
+
+We ask how often clear comparisons change direction across deployment
+settings and how much accuracy the reference winner leaves on the table.
+We evaluate quantization, prompting, and scoring on shared items so we can
+track the same comparisons across settings. The study also evaluates whether
+a small set of deployment probes helps identify fragile comparisons on a held-out
+benchmark.
+
+\section{Related work}
+\citet{sclar2024format} study meaning-preserving prompt formatting.
+\citet{mizrahi2024multiprompt} evaluate performance across multiple prompts.
+\citet{alzahrani2024targets} show that perturbing benchmark items and
+answer selection can change leaderboard ranks. \citet{hua2025artifact}
+examine how answer scoring contributes to apparent prompt sensitivity.
+\citet{romanou2026brittle} decompose task- and prompt-related variability and
+study ordering changes in frontier models. These studies motivate evaluating
+ranking stability across several plausible settings.
+
+\ifshortpaper\else
+\citet{li2024quantized} and \citet{jin2024comprehensive} investigate how
+quantization choices affect model behavior and benchmark performance.
+\citet{movva2026grounding} cross GGUF precision with prompt templates when
+studying grounding in small models. \citet{singh2026certifying} use paired
+comparisons to examine equivalence claims and instability in the relative
+ordering of compression methods. \citet{neuhof2026uncertainty} study
+uncertainty in MMLU ranks under task variability. Our comparison follows
+the same pairs of models across quantization, prompt and scoring conditions
+and reports decision consequences in a fixed inference stack.
+\fi
+
+\section{Measures}
+For benchmark \(b\), context \(c\) specifies weight precision, prompt template
+and scoring procedure. The reference context \(R_b\) uses full-precision
+weights, a canonical template and grammar-constrained answer selection on
+multiple-choice benchmarks. For model pair \(i,j\), the paired accuracy
+difference \(\Delta_{ijc}\) is the mean of their item-level correctness
+differences on the shared items.
+
+A pair is decisive in the reference when a paired percentile bootstrap
+interval for \(\Delta_{ijR_b}\) excludes zero. A strong reversal requires a
+decisive reference comparison and a deployment interval wholly on the
+opposite side of zero. The decisive-pair reversal rate divides strong
+reversals by the number of decisive reference pairs. We report this
+denominator and treat a zero denominator as undefined. We resample benchmark
+items jointly across all models and contexts, recomputing decisiveness in
+each resample. We also report Kendall's \(\tau_b\), sign changes, top-model
+agreement and the accuracy gap between the deployment's best observed model
+and the reference choice. The last measure is descriptive and may reflect
+selection noise.
+
+\ifshortpaper\else
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\linewidth]{generated/design.pdf}
+  \caption{Evaluating the same models and benchmark items across deployment settings.}
+  \label{fig:design}
+\end{figure}
+\fi
+\section{Experimental design}
+We plan to derive GGUF variants from one full-precision conversion per
+checkpoint, using a pinned llama.cpp revision and a shared GPU backend for
+the campaign. Native prompting includes raw-text and model-specific
+chat-wrapped forms. Multiple-choice arms use constrained greedy letter
+selection and a shared free-generation output evaluated by strict and
+lenient parsers. The two generative scores isolate a parser contrast.
+Constrained versus generative scores also change the decoding procedure and,
+in some templates, the assistant-turn prefix. The reference therefore
+operationalizes a fixed evaluation setup.
+
+The planned benchmarks are MMLU \citep{hendrycks2020mmlu}, ARC-Challenge \citep{clark2018arc}, HellaSwag \citep{zellers2019hellaswag} and GSM8K \citep{cobbe2021gsm},
+subject to the calibration budget. The same ordered set of items is used
+across contexts within a benchmark. An independent pilot item set is
+reserved for checking runtime, tokenizer behavior and constrained scoring.
+We will freeze the design and analysis code before scoring core items.
+
+\section{Analysis plan}
+We estimate model-by-condition variation using a balanced factorial
+decomposition. A condition effect shared across all models cancels in
+pairwise differences. We report the fraction of variation after removing
+the model main effect that is attributable to interactions involving model.
+
+For answer-format effects, we compare strict and lenient scores for the same
+outputs and record strict rejection and recovery. Parseable errors and
+format rejection are observable response categories. This setup does not
+identify changes in latent knowledge.
+
+The probe analysis will compare a regularized logistic model trained on
+reference and probe features with reference-only baselines. Benchmarks are
+held out during scoring. Folds without both outcome classes cannot estimate
+AUROC. A separate exploratory analysis will compare rankings computed from
+small configuration samples with the average-accuracy ranking over the
+observed configurations.
+
+\section{Results}
+\textbf{Protocol draft.} The confirmatory campaign is pending. Headline
+reversal rate \dprrHeadline{}, paired answer-scoring contrast
+\scoringContrast{}, and predictor discrimination gain \predictorGain{}.
+The analysis will report whether each registered effect threshold was
+supported, with denominators and uncertainty.
+
+\section{Limitations}
+The selected subsets, small instruction-tuned checkpoints, English-language
+benchmarks, fixed templates and GGUF settings bound the study's scope.
+MMLU subject balancing defines a particular mixture of tasks. Item-level
+uncertainty conditions on the selected models and deployment settings.
+Public benchmark contamination and parser ambiguity can influence
+measurements. Greedy batching and CPU/GPU numerical differences require
+empirical validation. A small number of decisive comparisons or reversals
+limits what the study can say about robustness and prediction.
+
+\section{Responsible research}
+The study uses existing public benchmark items and open-weight checkpoints.
+The release plan retains item IDs and eligible derived data. Model outputs
+will be screened for reproduced benchmark text before public distribution.
+Training data and model weights are outside the release. The compute record,
+author disclosure and release terms will be finalized before submission.
+
+\bibliography{refs}
+\end{document}

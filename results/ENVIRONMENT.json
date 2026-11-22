@@ -1,0 +1,26 @@
+{
+  "date": "2026-11-22",
+  "os": "Windows",
+  "python": "Python 3.13.5",
+  "processor": "Intel(R) Core(TM) Ultra 7 155H",
+  "ram_bytes": 16597598208,
+  "backend": "cpu",
+  "cuda_validation": "pending",
+  "accelerator": "Intel Arc",
+  "engine_release": "b12631",
+  "engine_commit": "e300919cc704ddde3a8a8346a8714f57eeeee71b",
+  "windows_engine_archive_sha256": "8b3639c62c6c41b8134797ea9beedd6b6c26caad6a1ed99a3d5a2802262923d7",
+  "seed": 20261122,
+  "packages": {
+    "pandas": "3.1.1",
+    "datasets": "5.2.0",
+    "scikit-learn": "1.9.1",
+    "scipy": "1.18.1",
+    "httpx": "0.28.1",
+    "huggingface-hub": "2.4.0",
+    "torch": "2.15.0+cpu",
+    "gguf": "0.19.0",
+    "numpy": "2.5.5",
+    "pyarrow": "26.0.1"
+  }
+}
