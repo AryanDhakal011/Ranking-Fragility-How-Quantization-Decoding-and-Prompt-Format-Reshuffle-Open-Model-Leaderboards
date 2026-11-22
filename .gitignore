@@ -1,0 +1,17 @@
+.venv/
+.local/
+.env
+__pycache__/
+.pytest_cache/
+.ruff_cache/
+results/raw/
+results/pilot/
+results/smoke/
+results/processed/
+results/quarantine/
+*.gguf
+*.partial
+*.lockfile
+output/
+kaggle/kernel-metadata.json
+*.bundle

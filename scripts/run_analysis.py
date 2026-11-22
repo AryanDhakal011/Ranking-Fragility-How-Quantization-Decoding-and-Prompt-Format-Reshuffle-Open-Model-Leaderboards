@@ -1,0 +1,197 @@
+import argparse
+from pathlib import Path
+
+import numpy as np
+import pandas as pd
+import yaml
+
+from rankfrag.analysis.decompose import orthogonal_effects
+from rankfrag.analysis.load import assemble, read_grid
+from rankfrag.analysis.metrics import bounds, budget_curve, evaluate
+from rankfrag.analysis.predictor import evaluate_predictor, predictor_rows
+from rankfrag.analysis.summary import global_reversal_p, pooled_rates, split_half
+from rankfrag.design import check_freeze
+
+parser = argparse.ArgumentParser(description="Analyze complete, registered greedy result shards.")
+parser.add_argument("--raw", type=Path, default=Path("results/raw"))
+parser.add_argument("--out", type=Path, default=Path("results/processed"))
+args = parser.parse_args()
+plan, manifest = check_freeze()
+grids, quality = read_grid(args.raw, manifest, plan)
+models_yaml = yaml.safe_load(Path("configs/models.yaml").read_text("utf-8"))
+registry = {m["id"]: m for m in models_yaml["candidates"] + models_yaml["substitutes"]}
+accuracy, ranks, variance, formats, curve, probes, pairs = [], [], [], [], [], [], []
+mc_results, noise = [], []
+for benchmark, grid in grids.items():
+    models, settings, contexts, correctness = assemble(benchmark, grid)
+    reference = contexts.index(
+        ("F16", "G0", "G-lenient") if benchmark == "gsm8k" else ("F16", "T0", "L")
+    )
+    r = evaluate(
+        correctness,
+        reference,
+        replicates=plan["bootstrap_replicates"],
+        seed=plan["seed"] + sorted(grids).index(benchmark),
+    )
+    deployed = [i for i in range(len(contexts)) if i != reference]
+    for i, (quant, template, scoring) in enumerate(contexts):
+        common = [benchmark, quant, template, scoring]
+        for j, model in enumerate(models):
+            values = r["accuracy"][:, i, j]
+            accuracy.append([*common, model, correctness.shape[-1], values[0], *bounds(values[1:])])
+        if i != reference:
+            for metric in ("dprr", "any_flip", "tau", "regret", "top1"):
+                values = r[metric][:, i].astype(float)
+                ranks.append(
+                    [
+                        *common,
+                        metric,
+                        values[0],
+                        *bounds(values[1:]),
+                        r["numerator"][0, i],
+                        r["denominator"][0, i],
+                        int(np.isfinite(values[1:]).sum()),
+                    ]
+                )
+        pair = 0
+        for left, model_left in enumerate(models):
+            for model_right in models[left + 1 :]:
+                ref_sign = r["pair_direction"][0, reference, pair]
+                sign = r["pair_direction"][0, i, pair]
+                ref_delta = r["wins"][0, reference, pair] - r["losses"][0, reference, pair]
+                delta = r["wins"][0, i, pair] - r["losses"][0, i, pair]
+                n = correctness.shape[-1]
+                pairs.append(
+                    [
+                        *common,
+                        model_left,
+                        model_right,
+                        ref_delta / n,
+                        delta / n,
+                        ref_sign != 0,
+                        ref_sign * sign == -1,
+                        ref_delta * delta < 0,
+                    ]
+                )
+                pair += 1
+    for (model, quant, template), rows in grid.items():
+        invalid = [row for row in rows if row["strict_pred"] is None]
+        formats.append(
+            [
+                benchmark,
+                model,
+                quant,
+                template,
+                len(rows),
+                len(invalid),
+                sum(row["lenient_pred"] is not None for row in invalid),
+                sum(row["strict_pred"] is not None and not row["strict_correct"] for row in rows),
+            ]
+        )
+    for strategy, rows in budget_curve(
+        r["accuracy"][0, deployed], [contexts[i][0] for i in deployed]
+    ).items():
+        curve.extend([benchmark, strategy, *row] for row in rows)
+    if benchmark != "gsm8k":
+        mc_results.append((contexts, reference, r))
+        half = split_half(correctness[reference], seed=plan["seed"])
+        noise.append((benchmark, np.mean(half), *bounds(half)))
+        templates = sorted({t for _, t in settings})
+        quants = sorted({q for q, _ in settings if all((q, t) in settings for t in templates)})
+        order = [
+            contexts.index((q, t, s))
+            for q in quants
+            for t in templates
+            for s in ("L", "G-strict", "G-lenient")
+        ]
+        scores = r["accuracy"][:, order].transpose(0, 2, 1)
+        values = scores.reshape(-1, len(models), len(quants), len(templates), 3)
+        sums, rrv = orthogonal_effects(values)
+        total = sum(sums.values())
+        for term, ss in sums.items():
+            share = np.divide(ss, total, out=np.full_like(ss, np.nan), where=total > 0)
+            variance.append(
+                [
+                    benchmark,
+                    ":".join(term),
+                    ss[0],
+                    share[0],
+                    *bounds(share[1:]),
+                    "model" in term and len(term) > 1,
+                ]
+            )
+        variance.append([benchmark, "RRV", np.nan, rrv[0], *bounds(rrv[1:]), True])
+        probes.extend(predictor_rows(benchmark, models, contexts, reference, r, registry))
+
+pooled = pooled_rates(mc_results)
+distributions = {row["scope"]: row.pop("distribution") for row in pooled}
+strict = distributions["G-strict"] - distributions["L"]
+p_value = global_reversal_p(mc_results)
+paper_metrics = [
+    ("headline_dprr", distributions["headline"][0], *bounds(distributions["headline"][1:])),
+    ("strict_minus_constrained_dprr", strict[0], *bounds(strict[1:])),
+]
+args.out.mkdir(parents=True, exist_ok=True)
+context_cols = ["benchmark", "quant", "template", "scoring"]
+tables = {
+    "pooled_rank_metrics": pd.DataFrame(pooled),
+    "noise_floor": pd.DataFrame(noise, columns=["benchmark", "mean_flip", "p025", "p975"]),
+    "paper_metrics": pd.DataFrame(paper_metrics, columns=["metric", "value", "ci_lo", "ci_hi"]),
+    "reversal_existence": pd.DataFrame([{"candidate_p": p_value}]),
+    "accuracy_cells": pd.DataFrame(
+        accuracy, columns=[*context_cols, "model", "n_items", "acc", "ci_lo", "ci_hi"]
+    ),
+    "rank_metrics": pd.DataFrame(
+        ranks,
+        columns=[
+            *context_cols,
+            "metric",
+            "value",
+            "ci_lo",
+            "ci_hi",
+            "numerator",
+            "denominator",
+            "valid_replicates",
+        ],
+    ),
+    "pair_context": pd.DataFrame(
+        pairs,
+        columns=[
+            *context_cols,
+            "model_i",
+            "model_j",
+            "delta_ref",
+            "delta_c",
+            "decisive_ref",
+            "strong_reversal",
+            "any_flip",
+        ],
+    ),
+    "decomposition": pd.DataFrame(
+        variance, columns=["benchmark", "term", "SS", "share", "ci_lo", "ci_hi", "ranking_relevant"]
+    ),
+    "format_failure": pd.DataFrame(
+        formats,
+        columns=[
+            "benchmark",
+            "model",
+            "quant",
+            "template",
+            "n",
+            "invalid",
+            "recovered",
+            "parseable_error",
+        ],
+    ),
+    "quality": pd.DataFrame(
+        quality, columns=["model", "quant", "benchmark", "template", "empty_rate", "truncated_rate"]
+    ),
+    "budget_curve": pd.DataFrame(
+        curve,
+        columns=["benchmark", "strategy", "k", "tau_p10", "tau_median", "tau_p90", "valid_repeats"],
+    ),
+    "predictor_eval": pd.DataFrame(evaluate_predictor(probes)),
+}
+for name, table in tables.items():
+    table.to_parquet(args.out / f"{name}.parquet", index=False)
+    print(f"{name}: {len(table)} rows")

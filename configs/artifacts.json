@@ -1,0 +1,19 @@
+{
+  "llamacpp_commit": "e300919cc704ddde3a8a8346a8714f57eeeee71b",
+  "partition": "cpu-pilot",
+  "models": {
+    "Qwen/Qwen3-1.7B": {
+      "revision": "70d244cc86ccca08cf5af4e1e306ecf908b1ad5e",
+      "artifacts": {
+        "F16": {
+          "sha256": "3e407f857d5ea8aaa6bb6b569ed5eb42caceb36a317ffe56bc384649dc8cfff7",
+          "bytes": 4069679104
+        },
+        "Q4_K_M": {
+          "sha256": "497623afdb88a5a28180922ba23409efdd9d998ef54ac05ead08342df69e4e8a",
+          "bytes": 1282439168
+        }
+      }
+    }
+  }
+}

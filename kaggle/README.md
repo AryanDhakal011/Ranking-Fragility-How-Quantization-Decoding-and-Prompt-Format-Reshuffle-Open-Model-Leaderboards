@@ -1,0 +1,10 @@
+# Private GPU pilot runbook
+
+1. Confirm Kaggle CLI authentication and the account's remaining GPU budget. In a private test notebook verify GPU and Internet are enabled.
+2. Package the local Git repo with `git bundle create rankfrag.bundle --all`. Place the bundle in a private dataset. Inspect the bundle before uploading. The repo excludes local checkpoints, credentials, raw results and cache files.
+3. Copy kernel-metadata.example.json to kernel-metadata.json, set the private Kaggle username and dataset source, and submit from the project environment with `kaggle kernels push -p kaggle`. Keep the metadata copy local. The same notebook can be uploaded in the notebook UI.
+4. The notebook builds the pinned CUDA engine and runs representative F16 and Q4_K_M pilot cells on the same item IDs as local validation. Check GPU visibility, engine startup, fit in memory and row provenance before scaling.
+5. Use `kaggle kernels status OWNER/NOTEBOOK` and `kaggle kernels output OWNER/NOTEBOOK -p .local/kaggle-output` to retrieve the private result bundle and logs. Verify provenance before merging shards. Keep removed jobs or conflicting records in quarantine.
+6. Tune parallel slots and expand the pilot across representative precisions and models. Record throughput, CUDA/driver details and effective quota. Persist verified artifact datasets and a reusable build when possible. Choose the calibrated draft grid before freezing.
+
+The notebook is prepared for the first authenticated test run. Persistent build/model caches and automated dataset-version merging are unfinished. The core campaign must use the final manifest, tagged analysis and verified artifact hashes.

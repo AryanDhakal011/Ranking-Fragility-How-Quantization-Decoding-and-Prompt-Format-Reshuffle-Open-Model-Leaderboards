@@ -1,0 +1,19 @@
+seed: 20261122
+bootstrap_replicates: 2000
+pilot_items: 60
+gpu_hours_budget: 18
+rerun_quota_fraction: 0.25
+reference_mc: [F16, T0, L]
+reference_gsm8k: [F16, G0, G-lenient]
+headline_mc: [Q4_K_M, T4, G-lenient]
+tier1:
+  models: 5
+  quants: [F16, Q8_0, Q4_K_M, Q3_K_M]
+  templates: [T0, T1, T4, T5]
+  benchmarks: [mmlu, arc]
+core:
+  models: 6
+  mc_quants: [F16, Q8_0, Q5_K_M, Q4_K_M, Q3_K_M]
+  mc_templates: [T0, T1, T2, T3, T4, T5]
+  gsm8k_quants: [F16, Q8_0, Q4_K_M, Q3_K_M]
+  gsm8k_templates: [G0, G1, G2]

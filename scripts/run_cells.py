@@ -1,0 +1,110 @@
+import argparse
+import time
+from pathlib import Path
+
+import yaml
+
+from rankfrag.data import DATASETS, load_items
+from rankfrag.design import check_freeze, file_sha256, read_subset
+from rankfrag.runner import run_cell
+from rankfrag.server import engine
+from rankfrag.templates import GSM_TEMPLATES, MC_TEMPLATES
+
+parser = argparse.ArgumentParser(description="Run pilot or preregistered core cells.")
+parser.add_argument("--partition", choices=["pilot", "core"], default="pilot")
+parser.add_argument("--server", required=True, type=Path)
+parser.add_argument("--gguf", required=True, type=Path)
+parser.add_argument("--model", required=True)
+parser.add_argument("--quant", required=True, choices=["F16", "Q8_0", "Q5_K_M", "Q4_K_M", "Q3_K_M"])
+parser.add_argument("--benchmarks", nargs="+", required=True, choices=DATASETS)
+parser.add_argument(
+    "--templates", nargs="+", required=True, choices=tuple(MC_TEMPLATES | GSM_TEMPLATES)
+)
+parser.add_argument("--backend", choices=["cpu", "cuda"], default="cpu")
+parser.add_argument("--gpu-name")
+parser.add_argument("--slots", type=int, default=1)
+parser.add_argument("--max-minutes", type=float, default=60)
+parser.add_argument("--pilot-items", type=int, choices=range(1, 61))
+parser.add_argument("--pilot-stop-at-blank-line", action="store_true")
+args = parser.parse_args()
+if args.slots < 1 or args.max_minutes <= 0:
+    parser.error("Slots and time limit must be positive.")
+if args.backend == "cuda" and not args.gpu_name:
+    parser.error("Record the GPU name for CUDA runs.")
+
+registry = yaml.safe_load(Path("configs/models.yaml").read_text("utf-8"))
+models = {entry["id"]: entry for entry in registry["candidates"] + registry["substitutes"]}
+model = models[args.model]
+cells = [
+    (bench, template)
+    for bench in args.benchmarks
+    for template in args.templates
+    if (bench == "gsm8k") == (template in GSM_TEMPLATES)
+]
+if not cells:
+    parser.error("The selected benchmarks and templates have no compatible cells.")
+if args.pilot_stop_at_blank_line and (
+    args.partition != "pilot" or any(t not in {"T0", "T1", "T2", "T3"} for _, t in cells)
+):
+    parser.error("Blank-line stopping is exploratory and applies only to raw MC pilot prompts.")
+plan = {}
+manifest = {}
+if args.partition == "core":
+    if args.pilot_items is not None:
+        parser.error("A pilot prefix cannot be used for core execution.")
+    plan, entries = check_freeze()
+    if (args.backend, args.slots, args.gpu_name) != ("cuda", plan["slots"], plan["gpu_name"]):
+        parser.error("Core execution must use the registered CUDA backend, GPU and slot count.")
+    manifest = {
+        (row["benchmark"], row["template"]): row
+        for row in entries
+        if (row["model"], row["quant"]) == (args.model, args.quant)
+    }
+    if set(cells) - manifest.keys():
+        parser.error("Core cells must appear in the registered manifest.")
+checksum = file_sha256(args.gguf)
+if manifest and any(
+    (manifest[cell]["gguf_sha256"], manifest[cell]["revision"]) != (checksum, model["revision"])
+    for cell in cells
+):
+    parser.error("Artifact checksum or checkpoint revision differs from the registration.")
+metadata = {
+    "gguf_sha256": checksum,
+    "backend": args.backend,
+    "gpu_name": args.gpu_name,
+    "slots": args.slots,
+}
+root = Path("results/raw") if manifest else Path("results/pilot") / args.backend / str(args.slots)
+if args.pilot_items is not None:
+    root = root / f"prefix-{args.pilot_items}"
+if args.pilot_stop_at_blank_line:
+    root = root / "blank-line-stop"
+    metadata["pilot_stop_at_blank_line"] = True
+root = root / args.model / args.quant
+indexed = {}
+deadline = time.monotonic() + 60 * args.max_minutes
+with engine(
+    args.server.resolve(),
+    args.gguf.resolve(),
+    root / "server.log",
+    slots=args.slots,
+    backend=args.backend,
+) as server:
+    for bench, template in cells:
+        if bench not in indexed:
+            subset = plan.get("benchmarks", {}).get(bench, {})
+            ids = read_subset(
+                bench,
+                args.partition,
+                expected_hash=subset.get("subset_sha256"),
+                prefix=subset.get("n", args.pilot_items),
+            )
+            source = {item.item_id: item for item in load_items(bench)}
+            indexed[bench] = [source[key] for key in ids]
+        path = root / bench / f"{template}__greedy.jsonl"
+        complete, expected = run_cell(
+            server, model, args.quant, bench, template, indexed[bench], metadata, path, deadline
+        )
+        print(f"{path}: {complete}/{expected}", flush=True)
+        if time.monotonic() >= deadline:
+            break

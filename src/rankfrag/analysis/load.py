@@ -1,0 +1,92 @@
+import json
+from collections import defaultdict
+from pathlib import Path
+
+import numpy as np
+
+from rankfrag.design import read_subset
+from rankfrag.runner import key_for
+from rankfrag.server import LLAMA_COMMIT
+
+SCORING = {
+    "L": "L_correct",
+    "G-strict": "strict_correct",
+    "G-lenient": "lenient_correct",
+}
+
+
+def read_grid(root, manifest, plan):
+    grids = defaultdict(dict)
+    quality = []
+    seen = set()
+    for cell in manifest:
+        model = cell["model"]
+        quant = cell["quant"]
+        bench = cell["benchmark"]
+        template = cell["template"]
+        path = Path(root) / model / quant / bench / f"{template}__greedy.jsonl"
+        subset = plan["benchmarks"][bench]
+        ids = read_subset(bench, "core", expected_hash=subset["subset_sha256"], prefix=subset["n"])
+        rows = {}
+        with path.open(encoding="utf-8") as lines:
+            for line in lines:
+                row = json.loads(line)
+                item = row["item_id"]
+                key = key_for(model, quant, template, bench, item, "greedy", None)
+                expected = {
+                    "key": key,
+                    "model_id": model,
+                    "quant": quant,
+                    "benchmark": bench,
+                    "template": template,
+                    "arm": "greedy",
+                    "seed": None,
+                    "model_revision": cell["revision"],
+                    "gguf_sha256": cell["gguf_sha256"],
+                    "llamacpp_commit": LLAMA_COMMIT,
+                    "backend": "cuda",
+                    "slots": plan["slots"],
+                    "gpu_name": plan["gpu_name"],
+                }
+                if any(row.get(field) != value for field, value in expected.items()):
+                    raise ValueError(f"Invalid key or provenance in {path}, item {item}")
+                if key in seen:
+                    raise ValueError(f"Duplicate row {key} in {path}")
+                seen.add(key)
+                rows[item] = row
+        if set(ids) != rows.keys():
+            raise ValueError(f"Incomplete or unexpected item IDs in {path}")
+        order = [rows[item] for item in ids]
+        empty = np.mean([not row["gen_text"].strip() for row in order])
+        truncated = np.mean([row["truncated"] for row in order])
+        if max(empty, truncated) > 0.2 and path.as_posix() not in plan.get("quality_reviews", []):
+            raise ValueError(f"Quality review needed for {path}. Inspect and log the decision.")
+        quality.append((model, quant, bench, template, empty, truncated))
+        grids[bench][model, quant, template] = order
+    return grids, quality
+
+
+def assemble(benchmark, grid):
+    models = sorted({key[0] for key in grid})
+    settings = sorted({key[1:] for key in grid})
+    methods = tuple(SCORING) if benchmark != "gsm8k" else ("G-strict", "G-lenient")
+    contexts = [(q, t, s) for q, t in settings for s in methods]
+    for q, t in settings:
+        golds = {tuple(row["gold"] for row in grid[m, q, t]) for m in models}
+        if len(golds) != 1:
+            raise ValueError(f"Inconsistent gold labels for {benchmark} {q} {t}")
+    canonical = next(iter(grid.values()))
+    if any(
+        [row["gold"] for row in rows] != [row["gold"] for row in canonical]
+        for rows in grid.values()
+    ):
+        raise ValueError(f"Gold labels differ across {benchmark} settings")
+    for (model, q, t), rows in grid.items():
+        for row in rows:
+            if any(type(row[SCORING[method]]) is not bool for method in methods):
+                raise ValueError(f"Invalid correctness flags for {model} {q} {t}")
+    correct = np.asarray(
+        [[[row[SCORING[s]] for row in grid[m, q, t]] for m in models] for q, t, s in contexts],
+        dtype=np.int8,
+    )
+    return models, settings, contexts, correct
