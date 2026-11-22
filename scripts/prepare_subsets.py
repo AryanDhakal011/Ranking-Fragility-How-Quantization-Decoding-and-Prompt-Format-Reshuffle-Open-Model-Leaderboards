@@ -15,10 +15,15 @@ for bench in args.benchmarks or DATASETS:
     core, pilot = items[:core_size], items[core_size : core_size + 60]
     assert len(core) == core_size and len(pilot) == 60
     assert len({item.item_id for item in core + pilot}) == core_size + 60
+    partitions = [("core", core), ("pilot", pilot)]
     if bench == "mmlu":
         assert len({item.subject for item in core[:57]}) == 57
         assert len({item.subject for item in pilot[:57]}) == 57
-    for partition, part in (("core", core), ("pilot", pilot)):
+        parity = items[core_size + 60 : core_size + 260]
+        assert len(parity) == 200
+        assert len({item.item_id for item in core + pilot + parity}) == core_size + 260
+        partitions.append(("parity", parity))
+    for partition, part in partitions:
         record = {
             "repo": repo,
             "config": config,

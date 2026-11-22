@@ -8,3 +8,7 @@
 6. Tune parallel slots and expand the pilot across representative precisions and models. Record throughput, CUDA/driver details and effective quota. Persist verified artifact datasets and a reusable build when possible. Choose the calibrated draft grid before freezing.
 
 The notebook is prepared for the first authenticated test run. Persistent build/model caches and automated dataset-version merging are unfinished. The core campaign must use the final manifest, tagged analysis and verified artifact hashes.
+
+On Windows, use an absolute native path from `Resolve-Path` for private dataset publication. The CLI uses the dataset directory name in its upload staging files. The notebook explicitly checks out `main` from the Git bundle, so the bundle need only export that ref.
+
+`kaggle quota --format json` reports the account-specific remaining GPU time. Use the per-version reference for status and logs, for example `OWNER/NOTEBOOK/2`.

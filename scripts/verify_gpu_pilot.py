@@ -1,0 +1,74 @@
+import argparse
+import json
+from collections import Counter
+from pathlib import Path
+
+import yaml
+
+from rankfrag.design import read_subset
+from rankfrag.runner import key_for
+from rankfrag.server import LLAMA_COMMIT
+
+parser = argparse.ArgumentParser(description="Verify the first private CUDA pilot output.")
+parser.add_argument("results", type=Path, help="Rankfrag results/pilot directory")
+parser.add_argument("--slots", type=int, default=4)
+parser.add_argument("--gpu", default="Tesla T4")
+args = parser.parse_args()
+
+model_id = "Qwen/Qwen3-1.7B"
+registry = yaml.safe_load(Path("configs/models.yaml").read_text("utf-8"))
+model = next(m for m in registry["candidates"] if m["id"] == model_id)
+root = args.results / "cuda" / str(args.slots) / model_id
+output = []
+for quant in ("F16", "Q4_K_M"):
+    hashes = set()
+    for benchmark in ("mmlu", "arc"):
+        ids = set(read_subset(benchmark, "pilot"))
+        for template in ("T0", "T4"):
+            path = root / quant / benchmark / f"{template}__greedy.jsonl"
+            with path.open(encoding="utf-8") as stream:
+                rows = [json.loads(line) for line in stream]
+            observed = Counter(row["item_id"] for row in rows)
+            if len(rows) != len(ids) or set(observed) != ids:
+                raise ValueError(f"Expected a complete, unique pilot item set in {path}")
+            expected = {
+                "model_id": model_id,
+                "model_revision": model["revision"],
+                "quant": quant,
+                "benchmark": benchmark,
+                "template": template,
+                "backend": "cuda",
+                "gpu_name": args.gpu,
+                "llamacpp_commit": LLAMA_COMMIT,
+                "slots": args.slots,
+                "arm": "greedy",
+                "seed": None,
+            }
+            for row in rows:
+                if any(row.get(field) != value for field, value in expected.items()):
+                    raise ValueError(f"Inconsistent provenance in {path}")
+                item_id = row["item_id"]
+                if row["key"] != key_for(
+                    model_id, quant, template, benchmark, item_id, "greedy", None
+                ):
+                    raise ValueError(f"Incorrect row key in {path}")
+                if row["L_pred"] not in ("A", "B", "C", "D"):
+                    raise ValueError(f"Invalid constrained answer in {path}")
+                hashes.add(row["gguf_sha256"])
+            output.append(
+                {
+                    "quant": quant,
+                    "benchmark": benchmark,
+                    "template": template,
+                    "n": len(rows),
+                    "empty": sum(not row["gen_text"].strip() for row in rows),
+                    "truncated": sum(row["truncated"] for row in rows),
+                    "strict_invalid": sum(row["strict_pred"] is None for row in rows),
+                }
+            )
+    if len(hashes) != 1 or any(len(digest) != 64 for digest in hashes):
+        raise ValueError(f"Inconsistent or invalid checkpoint hash for {quant}")
+    for row in output:
+        if row["quant"] == quant:
+            row["gguf_sha256"] = next(iter(hashes))
+print(json.dumps(output, indent=2))

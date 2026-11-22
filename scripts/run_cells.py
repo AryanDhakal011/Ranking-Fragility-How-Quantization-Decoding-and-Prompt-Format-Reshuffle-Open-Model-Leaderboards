@@ -10,8 +10,8 @@ from rankfrag.runner import run_cell
 from rankfrag.server import engine
 from rankfrag.templates import GSM_TEMPLATES, MC_TEMPLATES
 
-parser = argparse.ArgumentParser(description="Run pilot or preregistered core cells.")
-parser.add_argument("--partition", choices=["pilot", "core"], default="pilot")
+parser = argparse.ArgumentParser(description="Run pilot, parity, or preregistered core cells.")
+parser.add_argument("--partition", choices=["pilot", "parity", "core"], default="pilot")
 parser.add_argument("--server", required=True, type=Path)
 parser.add_argument("--gguf", required=True, type=Path)
 parser.add_argument("--model", required=True)
@@ -49,9 +49,11 @@ if args.pilot_stop_at_blank_line and (
     parser.error("Blank-line stopping is exploratory and applies only to raw MC pilot prompts.")
 plan = {}
 manifest = {}
+if args.partition != "pilot" and args.pilot_items is not None:
+    parser.error("Only the pilot allows a shorter diagnostic prefix.")
+if args.partition == "parity" and args.benchmarks != ["mmlu"]:
+    parser.error("Only MMLU has a dedicated parity subset.")
 if args.partition == "core":
-    if args.pilot_items is not None:
-        parser.error("A pilot prefix cannot be used for core execution.")
     plan, entries = check_freeze()
     if (args.backend, args.slots, args.gpu_name) != ("cuda", plan["slots"], plan["gpu_name"]):
         parser.error("Core execution must use the registered CUDA backend, GPU and slot count.")
@@ -74,7 +76,11 @@ metadata = {
     "gpu_name": args.gpu_name,
     "slots": args.slots,
 }
-root = Path("results/raw") if manifest else Path("results/pilot") / args.backend / str(args.slots)
+root = (
+    Path("results/raw")
+    if manifest
+    else Path("results") / args.partition / args.backend / str(args.slots)
+)
 if args.pilot_items is not None:
     root = root / f"prefix-{args.pilot_items}"
 if args.pilot_stop_at_blank_line:

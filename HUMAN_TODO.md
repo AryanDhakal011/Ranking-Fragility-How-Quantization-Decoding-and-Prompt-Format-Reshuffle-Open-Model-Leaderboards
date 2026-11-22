@@ -2,7 +2,7 @@
 
 ## Accounts and credentials
 
-- [ ] Create or sign in to [Kaggle](https://www.kaggle.com/), complete phone verification, and open [Settings](https://www.kaggle.com/settings). In PowerShell from this repo, run `.venv\Scripts\kaggle.exe auth login` and finish browser sign-in, or generate an API credential using the option the account shows. For a legacy JSON credential, store it at `C:\Users\aryan\.kaggle\kaggle.json`. For a modern token, use Kaggle's local credential setup or the `KAGGLE_API_TOKEN` environment variable. Share the available GPU quota or record it in STATUS.md. Keep the credential local.
+- [x] Kaggle account signed in and phone verified. Local CLI authentication and private GPU submission verified. The account reported a 30-hour GPU allocation.
 - [ ] Create a [Hugging Face read token](https://huggingface.co/settings/tokens) and set `HF_TOKEN` in the project's ignored `.env` if using gated checkpoints. Request access from the [Llama](https://huggingface.co/meta-llama/Llama-3.2-3B-Instruct) and [Gemma](https://huggingface.co/google/gemma-3-4b-it) model pages. For gated downloads in Kaggle, add the same token to the private notebook's Secrets panel. Ungated candidates can be prepared in the interim.
 - [ ] Optional extractor audit. Set `JUDGE_API_KEY` and `JUDGE_PROVIDER` in the ignored `.env` if using a verified zero-cost provider.
 - [ ] Prepare [GitHub](https://github.com/) and [Zenodo](https://zenodo.org/) accounts for the eventual archive.
