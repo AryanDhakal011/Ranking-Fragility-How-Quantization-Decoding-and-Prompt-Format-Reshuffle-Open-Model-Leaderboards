@@ -4,7 +4,7 @@ from pathlib import Path
 
 import numpy as np
 
-from rankfrag.design import read_subset
+from rankfrag.design import file_sha256, read_subset
 from rankfrag.runner import key_for
 from rankfrag.server import LLAMA_COMMIT
 
@@ -15,7 +15,9 @@ SCORING = {
 }
 
 
-def read_grid(root, manifest, plan):
+def read_grid(root, manifest, plan, quality_reviews=None):
+    approvals = quality_reviews or {}
+    root = Path(root)
     grids = defaultdict(dict)
     quality = []
     seen = set()
@@ -24,7 +26,7 @@ def read_grid(root, manifest, plan):
         quant = cell["quant"]
         bench = cell["benchmark"]
         template = cell["template"]
-        path = Path(root) / model / quant / bench / f"{template}__greedy.jsonl"
+        path = root / model / quant / bench / f"{template}__greedy.jsonl"
         subset = plan["benchmarks"][bench]
         ids = read_subset(bench, "core", expected_hash=subset["subset_sha256"], prefix=subset["n"])
         rows = {}
@@ -59,8 +61,10 @@ def read_grid(root, manifest, plan):
         order = [rows[item] for item in ids]
         empty = np.mean([not row["gen_text"].strip() for row in order])
         truncated = np.mean([row["truncated"] for row in order])
-        if max(empty, truncated) > 0.2 and path.as_posix() not in plan.get("quality_reviews", []):
-            raise ValueError(f"Quality review needed for {path}. Inspect and log the decision.")
+        if max(empty, truncated) > 0.2:
+            approval = approvals.get(path.relative_to(root).as_posix(), {})
+            if approval.get("sha256") != file_sha256(path) or not approval.get("reason"):
+                raise ValueError(f"Quality review needed for {path}. Inspect and log the decision.")
         quality.append((model, quant, bench, template, empty, truncated))
         grids[bench][model, quant, template] = order
     return grids, quality

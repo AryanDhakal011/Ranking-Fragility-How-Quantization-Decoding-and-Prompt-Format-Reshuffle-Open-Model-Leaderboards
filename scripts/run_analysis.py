@@ -1,4 +1,5 @@
 import argparse
+import json
 from pathlib import Path
 
 import numpy as np
@@ -6,6 +7,7 @@ import pandas as pd
 import yaml
 
 from rankfrag.analysis.decompose import orthogonal_effects
+from rankfrag.analysis.inference import format_trends
 from rankfrag.analysis.load import assemble, read_grid
 from rankfrag.analysis.metrics import bounds, budget_curve, evaluate
 from rankfrag.analysis.predictor import evaluate_predictor, predictor_rows
@@ -15,9 +17,11 @@ from rankfrag.design import check_freeze
 parser = argparse.ArgumentParser(description="Analyze complete, registered greedy result shards.")
 parser.add_argument("--raw", type=Path, default=Path("results/raw"))
 parser.add_argument("--out", type=Path, default=Path("results/processed"))
+parser.add_argument("--quality-reviews", type=Path)
 args = parser.parse_args()
 plan, manifest = check_freeze()
-grids, quality = read_grid(args.raw, manifest, plan)
+reviews = json.loads(args.quality_reviews.read_text("utf-8")) if args.quality_reviews else None
+grids, quality = read_grid(args.raw, manifest, plan, reviews)
 models_yaml = yaml.safe_load(Path("configs/models.yaml").read_text("utf-8"))
 registry = {m["id"]: m for m in models_yaml["candidates"] + models_yaml["substitutes"]}
 accuracy, ranks, variance, formats, curve, probes, pairs = [], [], [], [], [], [], []
@@ -138,6 +142,7 @@ tables = {
     "noise_floor": pd.DataFrame(noise, columns=["benchmark", "mean_flip", "p025", "p975"]),
     "paper_metrics": pd.DataFrame(paper_metrics, columns=["metric", "value", "ci_lo", "ci_hi"]),
     "reversal_existence": pd.DataFrame([{"candidate_p": p_value}]),
+    "format_trend": pd.DataFrame(format_trends(formats)),
     "accuracy_cells": pd.DataFrame(
         accuracy, columns=[*context_cols, "model", "n_items", "acc", "ci_lo", "ci_hi"]
     ),
