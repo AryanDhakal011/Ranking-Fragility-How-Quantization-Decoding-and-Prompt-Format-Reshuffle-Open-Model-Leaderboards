@@ -31,3 +31,5 @@ T0 frequently continued the benchmark format past the first answer and sometimes
 The 60-item Qwen3-1.7B Q4_K_M MMLU T0 stop comparison used matching pilot IDs. A blank-line stop reduced cap hits from 60 to 12 and generated tokens from 1,920 to 516. Constrained, strict, and lenient labels agreed on all 60 pairs. Strict rejection stayed at one item. Replication across model families and raw prompt templates is pending before a protocol decision.
 
 Both 200-item MMLU T4 CPU parity baselines completed for Qwen3-1.7B. CUDA comparisons will require the same GGUF hashes, engine revision, template and item IDs.
+
+The equivalent 60-item F16 comparison reduced cap hits from 60 to 21 and generated tokens from 1,920 to 901. Constrained, strict, and lenient predictions matched on all 60 ordered pairs. Strict rejection stayed at seven items. The full T4 pilot shards subsequently resumed to 60/60 at both precisions.

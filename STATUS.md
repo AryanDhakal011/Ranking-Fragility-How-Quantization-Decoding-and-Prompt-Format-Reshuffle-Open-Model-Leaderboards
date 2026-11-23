@@ -1,11 +1,11 @@
 # Research status
 
-Updated 2026-11-22, Nepal time. Kaggle reported approximately 0.01 GPU hours used and 29.99 hours remaining of 30.00. Spend $0.
+Updated 2026-11-23, Nepal time. Kaggle reported approximately 0.02 GPU hours used and 29.98 hours remaining of 30.00. Spend $0.
 
 | Gate | State | Evidence needed next |
 | --- | --- | --- |
 | 0 Literature, venues, model selection | Audit, venue review and candidate registry complete | Resolve gated access or confirm ungated substitutes after conversion checks |
-| 1 Pilot validation | Windows CPU smoke and first study checkpoint verified | Private CUDA pilot v2 queued. Remaining checkpoints, throughput, tokenization and parity validation pending. |
+| 1 Pilot validation | Windows CPU smoke and first study checkpoint verified | Private CUDA pilot v3 queued. Remaining checkpoints, GPU throughput, tokenization and cross-backend parity pending. |
 | 2 Registration | Protocol draft in prereg/DRAFT.md | Calibration-informed grid, validated confirmatory tests, full artifact hashes and prereg-v1 tag |
 | 3–4 Main campaign | Pending | Frozen design, complete Tier 1 and calibrated Tier 2 |
 | 5 Paper, release and submission | ACL-format protocol PDFs compiled and visually checked | Audited results, final figures and tables, manuscript conclusions, release and author approval |
@@ -16,11 +16,11 @@ Updated 2026-11-22, Nepal time. Kaggle reported approximately 0.01 GPU hours use
 - The CPU integration check generated 18 rows across the six multiple-choice templates. A second pass added zero duplicate rows.
 - Qwen3-1.7B F16 was converted from the pinned source checkpoint, then quantized locally to Q4_K_M. Both artifacts passed sanity generation and SHA-256 checks.
 - The constrained-token check agreed on 100 of 100 tested CPU pilot examples.
-- Two 60-item MMLU T0 cells finished. Two T4 cells preserved partial shards at the runner deadlines. Initial T0 cap rates and the paired stop diagnostic are recorded in docs/CALIBRATION.md.
-- 77 local tests passed. Lint passed. Core execution refused to start before the registration tag.
+- Both 60-item MMLU cells finished for T0 and T4 in each of F16 and Q4_K_M. Both 200-item CPU T4 baselines finished. Paired T0 stop diagnostics are recorded in docs/CALIBRATION.md.
+- 78 local tests passed and lint passed. Core execution is gated on the registration tag. Synthetic testing invalidated the raw variance-share interval and supports evaluating a cross-item correction.
 
 ## Critical path
 
-The phone-verified Kaggle account is authenticated in the local CLI. The private first pilot detected two Tesla T4s. Version 1 stopped at checkout because the branch-only bundle omitted a remote HEAD. Version 2 explicitly checks out main. The corrected checkout was also verified locally. The cloud run is queued. A 200-item MMLU reserve is disjoint from the core and calibration subsets and is used for parity checks only.
+Kaggle authentication, private data attachment and T4 device detection succeeded. Version 1 stopped at its bundle checkout. Version 2 checked out the repository and installed dependencies, then CMake failed to link the optional CUDA virtual memory component. Version 3 uses the pinned engine with the supported GGML_CUDA_NO_VMM build option and is waiting for a worker assignment. Batch scheduling is the current external dependency.
 
 The confirmatory grid, hypothesis outcomes, release DOI and submission remain pending.
