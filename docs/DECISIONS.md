@@ -20,3 +20,5 @@
 - A same-slot CPU repeat reproduced all labels, while changing the slot count altered some predictions. Calibrate the CUDA slot policy separately and keep it fixed across study cells.
 
 - The four paired CPU T0 checks qualify a first-paragraph stop as a candidate for calibration. A draft manifest can encode it with the t0_stop_at_blank_line YAML boolean. The core runner and analysis verify matching per-cell provenance. The registration must still choose the policy after CUDA validation.
+
+- Audit v3 row provenance and timing separately from device layer placement. The pinned server emits layer placement at trace verbosity, so the parity notebook enables trace logging and checks actual offload before treating its outputs as CUDA evidence. Rebuild the pinned runtime and compare regenerated checkpoint hashes against the CPU registry because the nested artifacts were unavailable through the v3 download endpoint.

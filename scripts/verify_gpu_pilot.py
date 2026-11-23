@@ -15,18 +15,25 @@ parser = argparse.ArgumentParser(description="Verify the first private CUDA pilo
 parser.add_argument("results", type=Path, help="Rankfrag results/pilot directory")
 parser.add_argument("--slots", type=int, default=4)
 parser.add_argument("--gpu", default="Tesla T4")
+parser.add_argument(
+    "--allow-missing-offload-log",
+    action="store_true",
+    help="Audit legacy rows when verbosity omitted layer placement. Report offload as unverified.",
+)
 args = parser.parse_args()
 
 model_id = "Qwen/Qwen3-1.7B"
 registry = yaml.safe_load(Path("configs/models.yaml").read_text("utf-8"))
 model = next(m for m in registry["candidates"] if m["id"] == model_id)
+artifacts = json.loads(Path("configs/artifacts.json").read_text("utf-8"))
+expected_artifacts = artifacts["models"][model_id]["artifacts"]
 root = args.results / "cuda" / str(args.slots) / model_id
 output = []
 for quant in ("F16", "Q4_K_M"):
     log_path = root / quant / "server.log"
     log = log_path.read_text("utf-8", errors="replace")
     layers = re.findall(r"offloaded (\d+)/(\d+) layers to GPU", log)
-    if not layers or any(
+    if (not layers and not args.allow_missing_offload_log) or any(
         int(offloaded) != int(total) or int(total) == 0 for offloaded, total in layers
     ):
         raise ValueError(f"Expected full CUDA weight offload in {log_path}")
@@ -76,15 +83,15 @@ for quant in ("F16", "Q4_K_M"):
                     "template": template,
                     "n": len(rows),
                     "wall_seconds": elapsed,
-                    "gpu_offloaded_layers": int(layers[-1][0]),
+                    "gpu_offloaded_layers": int(layers[-1][0]) if layers else None,
                     "items_per_second": len(rows) / elapsed,
                     "empty": sum(not row["gen_text"].strip() for row in rows),
                     "truncated": sum(row["truncated"] for row in rows),
                     "strict_invalid": sum(row["strict_pred"] is None for row in rows),
                 }
             )
-    if len(hashes) != 1 or any(len(digest) != 64 for digest in hashes):
-        raise ValueError(f"Inconsistent or invalid checkpoint hash for {quant}")
+    if hashes != {expected_artifacts[quant]["sha256"]}:
+        raise ValueError(f"Checkpoint hash differs from the expected artifact for {quant}")
     for row in output:
         if row["quant"] == quant:
             row["gguf_sha256"] = next(iter(hashes))

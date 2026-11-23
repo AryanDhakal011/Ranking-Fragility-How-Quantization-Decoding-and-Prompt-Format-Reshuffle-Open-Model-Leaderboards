@@ -1,11 +1,11 @@
 # Research status
 
-Updated 2026-11-23, Nepal time. Kaggle reported approximately 0.29 GPU hours used and 29.71 hours remaining of 30.00. Spend $0.
+Updated 2026-11-23, Nepal time. After the pilot, Kaggle reported 0.68 GPU hours used and 29.32 hours remaining of 30.00. Spend $0.
 
 | Gate | State | Evidence needed next |
 | --- | --- | --- |
 | 0 Literature, venues, model selection | Audit, venue review and candidate registry complete | Resolve gated access or confirm ungated substitutes after conversion checks |
-| 1 Pilot validation | Windows CPU smoke and first study checkpoint verified | Private CUDA pilot v3 engine compiled. Remaining checkpoints, GPU throughput, tokenization and cross-backend parity pending. |
+| 1 Pilot validation | Eight Kaggle pilot cells audited, 480 rows and matching F16/Q4_K_M hashes | Private CUDA parity and T0 stopping job running. Full layer-offload logs, additional checkpoints, tokenizer checks and calibrated grid pending. |
 | 2 Registration | Protocol draft in prereg/DRAFT.md | Calibration-informed grid, validated confirmatory tests, full artifact hashes and prereg-v1 tag |
 | 3–4 Main campaign | Pending | Frozen design, complete Tier 1 and calibrated Tier 2 |
 | 5 Paper, release and submission | ACL-format protocol PDFs compiled and visually checked | Audited results, final figures and tables, manuscript conclusions, release and author approval |
@@ -23,6 +23,6 @@ Updated 2026-11-23, Nepal time. Kaggle reported approximately 0.29 GPU hours use
 
 ## Critical path
 
-Kaggle authentication, private data attachment and T4 device detection succeeded. Version 1 stopped at its bundle checkout. Version 2 checked out the repository and installed dependencies, then CMake failed to link the optional CUDA virtual memory component. Version 3 uses the pinned engine with the supported GGML_CUDA_NO_VMM build option and built both the CUDA server and quantizer. The server printed the pinned source revision. Retrieval of the private run requires fresh Kaggle CLI authorization.
+Kaggle pilot v3 completed on a two–Tesla T4 worker in 39m33s. Its 480 paired outputs passed ID, row-key, checkpoint and engine provenance checks. The default server verbosity omitted layer placement. The private parity notebook v1 launched with trace logging and full layer-offload verification, a one-slot versus four-slot comparison, a fresh repeat and paired T0 stop checks.
 
 The confirmatory grid, hypothesis outcomes, release DOI and submission remain pending.

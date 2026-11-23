@@ -41,3 +41,22 @@ Granite 3.3 2B Instruct F16 and Q4_K_M were created from its pinned checkpoint a
 A 60-item MMLU T0 repeat on Granite Q4_K_M reproduced the token-saving pattern. Cap hits fell from 60 to 1 and generated tokens fell from 1,920 to 432. Constrained, strict, and lenient labels were identical for all 60 pairs. Both arms had zero strict rejects.
 
 SmolLM2-1.7B Instruct Q4_K_M gave the same result on labels in the 60-item MMLU T0 stop comparison. Cap hits fell from 13 to 1 and generated tokens fell from 585 to 342. Strict rejection stayed at 29/60. Across the four paired CPU runs, the blank-line stop retained every observed prediction. It remains a candidate for canonical T0, with CUDA, additional models and additional benchmarks to check.
+
+## Kaggle pilot v3
+
+The worker reported two Tesla T4 devices with driver 580.178.04 and CUDA toolkit 13.0.88. The engine was built at the pinned revision with `GGML_CUDA_NO_VMM=ON`. Qwen3-1.7B F16 and Q4_K_M matched the hashes of the locally converted checkpoints. All 480 rows passed the reserved-ID, unique-key and provenance checks. The server used four slots and requested full offload. Default server logging omitted actual layer placement, so no offloaded layer count is recorded for v3.
+
+| Precision | Benchmark | Template | Rows | Cap hits | Strict rejects | Items/s |
+| --- | --- | --- | ---: | ---: | ---: | ---: |
+| F16 | MMLU | T0 | 60 | 60 | 7 | 5.18 |
+| F16 | MMLU | T4 | 60 | 8 | 8 | 6.65 |
+| F16 | ARC | T0 | 60 | 60 | 2 | 5.25 |
+| F16 | ARC | T4 | 60 | 2 | 2 | 9.46 |
+| Q4_K_M | MMLU | T0 | 60 | 60 | 1 | 7.30 |
+| Q4_K_M | MMLU | T4 | 60 | 18 | 14 | 7.37 |
+| Q4_K_M | ARC | T0 | 60 | 60 | 0 | 8.33 |
+| Q4_K_M | ARC | T4 | 60 | 5 | 5 | 9.84 |
+
+Items/s measures the wall span of generation and constrained scoring together, excluding build and download time. Median per-request prefill and decode rates across the four F16 cells ranged from 49.66 to 50.52 and 48.55 to 54.36 tokens/s, respectively. The Q4_K_M ranges were 76.68 to 81.50 and 86.39 to 89.86 tokens/s. These are request-level server timings under concurrency.
+
+None of the eight cells had empty responses. T0 exceeded the protocol draft's review threshold in all four cells. Q4_K_M MMLU T4 also exceeded it, with 18 of 60 cap hits. The v1 parity notebook includes fresh T0 baseline and blank-line stop arms, sends layer-placement logs to the archive and fails if full offload is missing. A stop policy and slot count are pending paired results.
