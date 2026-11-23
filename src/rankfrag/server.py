@@ -1,3 +1,4 @@
+import json
 import re
 import socket
 import subprocess
@@ -7,6 +8,7 @@ from contextlib import contextmanager
 import httpx
 
 LLAMA_COMMIT = "e300919cc704ddde3a8a8346a8714f57eeeee71b"
+BLANK_LINE = re.compile(r"\r?\n[ \t]*\r?\n")
 
 
 def cuda_offloaded_layers(log_text):
@@ -49,7 +51,9 @@ class Server:
             "tokens"
         ]
 
-    def complete(self, tokens, *, limit, slot, stop=(), grammar=None, seed=20261122):
+    def complete(
+        self, tokens, *, limit, slot, stop=(), grammar=None, seed=20261122, mc_stop_rule=None
+    ):
         params = {
             "prompt": tokens,
             "n_predict": limit,
@@ -62,7 +66,35 @@ class Server:
         }
         if grammar:
             params["grammar"] = grammar
+        if mc_stop_rule is not None:
+            return self.stream_mc_completion(params, mc_stop_rule)
         return self.post("/completion", **params)
+
+    def stream_mc_completion(self, params, stop_rule):
+        content = ""
+        with self.client.stream(
+            "POST", "/completion", json=params | {"stream": True, "timings_per_token": True}
+        ) as response:
+            response.raise_for_status()
+            for line in response.iter_lines():
+                if not line.startswith("data: ") or line == "data: [DONE]":
+                    continue
+                event = json.loads(line.removeprefix("data: "))
+                if "error" in event:
+                    raise RuntimeError(f"Streaming completion failed: {event['error']}")
+                content += event["content"]
+                if stop_rule == "guarded_blank_line":
+                    first = re.search(r"\S", content)
+                    end = BLANK_LINE.search(content, first.end()) if first else None
+                    if end:
+                        return event | {
+                            "content": content[: end.start()],
+                            "stop_type": "word",
+                            "truncated": False,
+                        }
+                if event["stop"]:
+                    return event | {"content": content}
+        raise RuntimeError("Completion stream closed before a terminal event.")
 
 
 @contextmanager

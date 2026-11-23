@@ -21,6 +21,7 @@ def read_grid(root, manifest, plan, quality_reviews=None):
     grids = defaultdict(dict)
     quality = []
     seen = set()
+    hardware_blocks = {}
     for cell in manifest:
         model = cell["model"]
         quant = cell["quant"]
@@ -48,13 +49,25 @@ def read_grid(root, manifest, plan, quality_reviews=None):
                     "llamacpp_commit": LLAMA_COMMIT,
                     "backend": "cuda",
                     "slots": plan["slots"],
-                    "gpu_name": plan["gpu_name"],
                     "t0_stop_at_blank_line": (
                         True if template == "T0" and plan.get("t0_stop_at_blank_line") else None
                     ),
                 }
                 if any(row.get(field) != value for field, value in expected.items()):
                     raise ValueError(f"Invalid key or provenance in {path}, item {item}")
+                if row.get("gpu_name") not in plan.get("gpu_names", [plan["gpu_name"]]):
+                    raise ValueError(f"Unexpected GPU type in {path}, item {item}")
+                if plan.get("hardware_blocking"):
+                    if (row.get("stop_rule"), row.get("mc_generation_cap")) != (
+                        plan["stop_rule"], plan["mc_generation_cap"]
+                    ):
+                        raise ValueError(f"Unexpected frozen stopping policy in {path}")
+                    hardware = tuple(row.get(field) for field in ("gpu_name", "gpu_driver", "session_id"))
+                    if not all(isinstance(value, str) and value.strip() for value in hardware):
+                        raise ValueError(f"Missing hardware or session provenance in {path}")
+                    block = model, bench, template
+                    if hardware_blocks.setdefault(block, hardware) != hardware:
+                        raise ValueError(f"Mixed GPU, driver, or session in quantization block {block}")
                 if key in seen:
                     raise ValueError(f"Duplicate row {key} in {path}")
                 seen.add(key)

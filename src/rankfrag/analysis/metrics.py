@@ -6,8 +6,9 @@ from scipy.stats import binom
 
 
 @lru_cache(maxsize=8)
-def bootstrap_sign_table(n):
+def bootstrap_sign_table(n, interval=0.95):
     """Direction of the exact paired percentile bootstrap interval for each count pair."""
+    tail = round((1 - interval) / 2, 12)
     table = np.zeros((n + 1, n + 1), dtype=np.int8)
     discordant = np.arange(n + 1)
     for total in range(1, n + 1):
@@ -15,7 +16,7 @@ def bootstrap_sign_table(n):
         lose = total - wins
         weights = binom.pmf(discordant, n, total / n)
         tails = binom.cdf(discordant[None, :] // 2, discordant[None, :], wins[:, None] / total)
-        decisive = np.sum(tails * weights, axis=1) < 0.025
+        decisive = np.sum(tails * weights, axis=1) < tail
         table[wins[decisive], lose[decisive]] = 1
         table[lose[decisive], wins[decisive]] = -1
     return table

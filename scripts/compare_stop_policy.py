@@ -31,6 +31,8 @@ provenance = (
     "gguf_sha256",
     "backend",
     "gpu_name",
+    "gpu_driver",
+    "session_id",
     "slots",
     "llamacpp_commit",
     "quant",
@@ -41,7 +43,12 @@ provenance = (
 )
 for key in base:
     a, b = base[key], stop[key]
-    if a.get("pilot_stop_at_blank_line") or b.get("pilot_stop_at_blank_line") is not True:
+    if a.get("stop_rule") or b.get("stop_rule"):
+        if (a.get("stop_rule"), b.get("stop_rule")) != ("none", "guarded_blank_line") or (
+            a.get("mc_generation_cap") != b.get("mc_generation_cap")
+        ):
+            raise ValueError("The guarded and no-stop arms require the same generation cap.")
+    elif a.get("pilot_stop_at_blank_line") or b.get("pilot_stop_at_blank_line") is not True:
         raise ValueError("Supply the baseline and explicit blank-line pilot, in that order.")
     if any(a.get(field) != b.get(field) for field in provenance):
         raise ValueError(f"Different model or execution conditions for {key}")
@@ -64,6 +71,10 @@ print(
                 field: sum(base[key][field] == stop[key][field] for key in base)
                 for field in ("L_pred", "strict_pred", "lenient_pred")
             },
+            "matching_strict_and_lenient": sum(
+                all(base[key][field] == stop[key][field] for field in ("strict_pred", "lenient_pred"))
+                for key in base
+            ),
         },
         indent=2,
     )

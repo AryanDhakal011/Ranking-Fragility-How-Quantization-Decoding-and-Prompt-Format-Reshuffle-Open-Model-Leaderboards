@@ -60,3 +60,9 @@ The worker reported two Tesla T4 devices with driver 580.178.04 and CUDA toolkit
 Items/s measures the wall span of generation and constrained scoring together, excluding build and download time. Median per-request prefill and decode rates across the four F16 cells ranged from 49.66 to 50.52 and 48.55 to 54.36 tokens/s, respectively. The Q4_K_M ranges were 76.68 to 81.50 and 86.39 to 89.86 tokens/s. These are request-level server timings under concurrency.
 
 None of the eight cells had empty responses. T0 exceeded the protocol draft's review threshold in all four cells. Q4_K_M MMLU T4 also exceeded it, with 18 of 60 cap hits. The v1 parity notebook includes fresh T0 baseline and blank-line stop arms, sends layer-placement logs to the archive and fails if full offload is missing. A stop policy and slot count are pending paired results.
+
+In Q4_K_M MMLU T4, four of the 18 capped generations retained a strict label and six retained a lenient label. Eight capped generations contained a blank line. Cutting the saved T4 text at its first blank line preserved strict and lenient labels for all 240 T4 generations across both quants and benchmarks. This offline check motivates a prospective diagnostic. It does not measure the effects of a live stop, especially on subsequent decoding batches.
+
+## Addendum v1.1
+
+The five pilot candidates passed CPU sanity generation at all four required precisions. The 20 binary hashes were independently recomputed and are recorded in `configs/artifacts.json`. GPU artifact generation and the aligned three-benchmark pilot were submitted separately. On two Qwen Q4_K_M MMLU T0 items, the prospective guarded stream reduced the 64-token-cap hits from two to zero, with both strict and lenient predictions unchanged. This checks implementation only. The broad 99.5% agreement threshold and net truncation reduction remain to be evaluated.

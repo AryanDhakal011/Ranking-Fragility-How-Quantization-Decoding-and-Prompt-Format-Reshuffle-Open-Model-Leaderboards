@@ -23,7 +23,8 @@ def score_item(server, model, quant, benchmark, template, item, metadata, slot):
     prompt = build_prompt(item, template, model.get("no_think"))
     rendered = server.render(prompt, model.get("no_think"))
     g_tokens = server.tokens(rendered, chat=prompt.chat)
-    if len(g_tokens) + prompt.max_tokens > 2048:
+    limit = metadata.get("mc_generation_cap", prompt.max_tokens)
+    if len(g_tokens) + limit > 2048:
         raise ValueError(f"{item.item_id} exceeds slot context")
     l_pred = None
     if prompt.grammar:
@@ -38,7 +39,11 @@ def score_item(server, model, quant, benchmark, template, item, metadata, slot):
             raise ValueError(f"Invalid constrained result for {item.item_id}: {l_pred!r}")
     blank_line = metadata.get("pilot_stop_at_blank_line") or metadata.get("t0_stop_at_blank_line")
     stop = ("\n\n",) if blank_line else prompt.stop
-    gen = server.complete(g_tokens, limit=prompt.max_tokens, slot=slot, stop=stop)
+    options = {}
+    if metadata.get("stop_rule"):
+        stop = ()
+        options["mc_stop_rule"] = metadata["stop_rule"]
+    gen = server.complete(g_tokens, limit=limit, slot=slot, stop=stop, **options)
     text = gen["content"]
     if benchmark == "gsm8k":
         strict = gsm_strict(text, template)

@@ -1,6 +1,7 @@
 import argparse
 import csv
 import json
+import re
 from itertools import product
 from pathlib import Path
 
@@ -24,10 +25,12 @@ if type(t0_stop) is not bool:
     raise ValueError("t0_stop_at_blank_line must be a YAML boolean.")
 registry = yaml.safe_load(Path("configs/models.yaml").read_text(encoding="utf-8"))
 models = {model["id"]: model for model in registry["candidates"] + registry["substitutes"]}
-if len(set(design["models"])) != len(design["models"]) or len(design["models"]) < 5:
-    parser.error("Select at least five unique registered model IDs.")
-if not {"mmlu", "arc"}.issubset(design["benchmarks"]):
-    parser.error("Tier 1 requires both MMLU and ARC-Challenge.")
+if len(design["models"]) != 5 or len(set(design["models"])) != 5:
+    parser.error("Select five unique registered model IDs for the confirmatory roster.")
+if len({models[model]["family"] for model in design["models"]}) < 3:
+    parser.error("Select models from at least three families.")
+if set(design["benchmarks"]) != {"mmlu", "arc", "hellaswag"}:
+    parser.error("Confirmatory benchmarks must be MMLU, ARC-Challenge, and HellaSwag.")
 if design["slots"] < 1 or not design["gpu_name"].strip():
     parser.error("Record the calibrated GPU and slot count.")
 
@@ -36,6 +39,10 @@ rows = []
 model_records = {}
 subsets = {}
 for benchmark, selection in design["benchmarks"].items():
+    if set(selection["quants"]) != {"F16", "Q8_0", "Q4_K_M", "Q3_K_M"} or set(
+        selection["templates"]
+    ) != {"T0", "T1", "T4", "T5"}:
+        parser.error(f"Use all four registered precisions and templates for {benchmark}.")
     context = list(product(selection["quants"], selection["templates"]))
     if len(context) != len(set(context)):
         parser.error(f"Duplicate quantization or template level for {benchmark}")
@@ -61,6 +68,11 @@ for benchmark, selection in design["benchmarks"].items():
             model_records[model_id] = record
         record = model_records[model_id]
         for quant, template in context:
+            artifact = record["artifacts"][quant]
+            if not re.fullmatch("[0-9a-f]{64}", artifact["sha256"]) or (
+                not artifact.get("sanity_text", "").strip()
+            ):
+                raise ValueError(f"Missing checksum or sanity evidence for {model_id} {quant}")
             rows.append(
                 {
                     "model": model_id,
@@ -68,7 +80,7 @@ for benchmark, selection in design["benchmarks"].items():
                     "benchmark": benchmark,
                     "template": template,
                     "revision": record["revision"],
-                    "gguf_sha256": record["artifacts"][quant]["sha256"],
+                    "gguf_sha256": artifact["sha256"],
                     "arm": "greedy",
                     "seed": "",
                 }
@@ -80,6 +92,9 @@ with manifest.open("w", newline="", encoding="utf-8") as stream:
     writer.writeheader()
     writer.writerows(rows)
 plan = {
+    "hardware_blocking": True,
+    "stop_rule": design.get("stop_rule"),
+    "mc_generation_cap": design.get("mc_generation_cap"),
     "t0_stop_at_blank_line": t0_stop,
     "gpu_name": design["gpu_name"],
     "slots": design["slots"],

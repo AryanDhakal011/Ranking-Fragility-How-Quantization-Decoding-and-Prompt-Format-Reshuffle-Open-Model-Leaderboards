@@ -1,0 +1,32 @@
+import runpy
+
+import numpy as np
+
+from rankfrag.analysis.metrics import bootstrap_sign_table
+
+
+def test_relaxing_interval_keeps_decisive_pairs():
+    strict = bootstrap_sign_table(40)
+    relaxed = bootstrap_sign_table(40, 0.90)
+    assert np.all(relaxed[strict != 0] == strict[strict != 0])
+    assert np.count_nonzero(relaxed) > np.count_nonzero(strict)
+
+
+def test_feasibility_preserves_aligned_identical_model_outcomes():
+    simulate = runpy.run_path("scripts/simulate_decisiveness.py")["simulate"]
+    pilot = np.tile(np.array([0, 1, 0, 1], dtype=np.int8), (2, 5, 1))
+    for result in simulate(pilot, 30, 50, 20261126):
+        assert result["expected_decisive_pairs"] == 0
+        assert result["undefined_rate"] == 1
+        assert result["expected_dprr_given_defined"] is None
+
+
+def test_scoring_stress_uses_declared_population_contrasts_and_nested_parsers():
+    harness = runpy.run_path("scripts/simulate_scoring_v11.py")
+    scenarios = {"paired_null": 0, "offsetting": 0, "sesoi": 14 / 450, "double_sesoi": 0.06}
+    for scenario, expected in scenarios.items():
+        probabilities = harness["populations"](scenario)
+        assert harness["population_contrast"](probabilities) == expected
+        y = harness["simulated_items"](probabilities[0], 60, np.random.default_rng(123))
+        assert y.shape == (48, 5, 60)
+        assert np.all(y[1::3] <= y[2::3])

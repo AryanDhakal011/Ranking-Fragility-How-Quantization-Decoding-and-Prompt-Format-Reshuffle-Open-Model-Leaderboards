@@ -20,3 +20,24 @@ The corrected contrast estimates the interaction sum of squares and the remainin
 ## H3 scoring contrast
 
 The centered bootstrap p-value was below 0.05 in 13/200 and 14/200 sparse equal-scoring trials under the two seeds. The uncentered 95% interval lower endpoint exceeded zero in 1/200 and 0/200 of those trials. The large planted scoring difference was detected in both settings. Near ties and thresholded decisive-pair counts make this a nonregular problem. Treat single-rule p-values as candidates and assess the joint decision rule further before registration.
+
+An additional 200-trial simulation per scenario used shared item difficulty, matched prompts and nested strict and lenient correctness. In the offsetting-reversal null, strict and constrained scoring had equal population reversal counts in different prompts. Strict reversals had larger accuracy gaps. The bootstrap point estimate, positive lower endpoint and nominal p-value gates all passed in 191/200 trials. The jointly applied gates passed in 0/200 ordered near-tie nulls and 200/200 large-alternative trials.
+
+The offsetting case reproduces the mechanism with one strong G-strict reversal context and one weak L reversal context. Both invert the same six model pairs, so their population reversal counts are equal. The two scores use the identical decisive reference set in each resample, and the whole item vector is resampled jointly. At 300 items, the 11-point adjacent margins in the strong context are detected much more often than the 1-point margins in the weak context. The resulting difference in detectability drives the positive sample DPRR contrast. This rules out separate reference selection and independent resampling as explanations for this reproduction. Swapping scoring labels tests exchangeability of the paired outcomes, a stronger null than equality of reversal counts. The offsetting case does not satisfy exchangeability.
+
+Under v1.1, calibrate type I error at each hypothesis's actual null boundary and also report behavior under interior nulls. In particular, zero model-by-condition interaction lies strictly below an RRV threshold of 5%. At zero interaction, a rate below 3% can be appropriate even for a well-calibrated test at the 5% boundary. Retain the requested zero-interaction check as a separate scenario.
+
+The v1.1 scoring stress harness uses five models, four precisions, four templates, three scoring methods and the planned 400/300/300 core item counts. It shares item difficulty across models and contexts and nests strict and lenient correctness. With 450 matched pair-context comparisons, the near-3-point alternative uses 14 planted reversals (3.11 points) and the six-point alternative uses 27. The synthetic stress runs use seed 20261127. Pilot-fitted inference is pending the matched GPU pilot.
+
+```powershell
+.venv/Scripts/python.exe scripts/simulate_scoring_v11.py --scenario offsetting --trials 1000
+.venv/Scripts/python.exe scripts/simulate_inference.py --h2-only --tier1-h2 --items 300 --trials 1000 --seed 20261128
+```
+
+A candidate population test simultaneously bounds the reference and deployment directions using Bonferroni-adjusted, one-sided paired conditional sign tests. Its lower numerator counts strict reversals that are forced by the available directions and subtracts every feasible constrained reversal. For each unresolved reference direction it takes the minimum over both directions and a tie. A positive lower numerator certifies a positive population contrast because both methods share the same reference pairs and matched deployment cells. Invert that bound to obtain the candidate p-value. The sample DPRR and its paired interval still quantify how often comparisons meet the operational decisiveness rule.
+
+Replacing the centered bootstrap p-value with the simultaneous direction test, while retaining the sample magnitude and interval gates, passed in 0/200 trials for each null and 133/200 for the large alternative. This alternative requires additional checks for the larger Tier 1 grid and benchmark sampling assumptions before any confirmatory decision.
+
+```powershell
+.venv/Scripts/python.exe scripts/simulate_inference.py --h3-paired --seed 20261125
+```

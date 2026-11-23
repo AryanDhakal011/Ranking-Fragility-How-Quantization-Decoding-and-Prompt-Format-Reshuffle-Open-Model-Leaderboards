@@ -4,6 +4,10 @@ import json
 import subprocess
 from pathlib import Path
 
+import yaml
+
+from .publication import check_publication
+
 PLAN = Path("prereg/frozen_plan.json")
 MANIFEST = Path("configs/manifest.csv")
 TAG = "prereg-v1"
@@ -13,12 +17,16 @@ FROZEN_PATHS = (
     str(MANIFEST),
     "configs/models.yaml",
     "configs/grid.yaml",
+    "configs/run_settings.yaml",
     "configs/artifacts.json",
     "data/subsets",
     "src/rankfrag",
     "scripts/run_cells.py",
     "scripts/run_campaign_shard.py",
     "scripts/run_analysis.py",
+    "scripts/simulate_inference.py",
+    "scripts/simulate_decisiveness.py",
+    "scripts/simulate_scoring_v11.py",
     "requirements.lock",
 )
 
@@ -31,11 +39,11 @@ def file_sha256(path):
 def check_freeze():
     """Require the frozen design and source to match the registration tag."""
     try:
-        subprocess.run(
+        commit = subprocess.check_output(
             ["git", "rev-parse", "--verify", f"refs/tags/{TAG}^{{commit}}"],
-            check=True,
-            capture_output=True,
-        )
+            text=True,
+            stderr=subprocess.PIPE,
+        ).strip()
         changed = subprocess.check_output(
             ["git", "diff", "--name-only", TAG, "--", *FROZEN_PATHS], text=True
         ).strip()
@@ -52,6 +60,20 @@ def check_freeze():
         manifest = list(csv.DictReader(rows))
     if not manifest or plan["manifest_sha256"] != file_sha256(MANIFEST):
         raise RuntimeError("Frozen manifest is empty or its hash differs.")
+    settings = yaml.safe_load(Path("configs/run_settings.yaml").read_text(encoding="utf-8"))
+    if (
+        settings["backend"] != "cuda"
+        or not isinstance(settings["slots"], int)
+        or settings["slots"] < 1
+        or not settings["gpu_name"]
+        or settings["stop_rule"] not in {"none", "guarded_blank_line"}
+        or not isinstance(settings["mc_generation_cap"], int)
+        or settings["mc_generation_cap"] < 1
+        or (settings["stop_rule"] == "none" and settings["mc_generation_cap"] <= 32)
+        or any(plan.get(field) != settings[field] for field in settings if field != "backend")
+    ):
+        raise RuntimeError("Frozen plan and calibrated run settings must be complete and match.")
+    check_publication(commit, TAG)
     return plan, manifest
 
 

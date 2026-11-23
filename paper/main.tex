@@ -15,7 +15,8 @@ Ranking Stability of Small Language Models Across Deployment Settings}
 Model leaderboards compare language models under fixed evaluation settings,
 while a deployment can change model precision, prompt format, and the
 procedure that turns an output into a score. We describe a paired study of
-whether those changes reorder small instruction-tuned language models. A
+whether those changes reorder the five small instruction-tuned models in our
+roster. All comparisons are conditional on that roster. A
 fixed full-precision reference and shared benchmark items make it possible
 to compare each model pair across conditions. Our primary outcome counts
 reversals only when the comparison is decisive in both the reference and the
@@ -109,11 +110,13 @@ Constrained versus generative scores also change the decoding procedure and,
 in some templates, the assistant-turn prefix. The reference therefore
 operationalizes a fixed evaluation setup.
 
-The planned benchmarks are MMLU \citep{hendrycks2020mmlu}, ARC-Challenge \citep{clark2018arc}, HellaSwag \citep{zellers2019hellaswag} and GSM8K \citep{cobbe2021gsm},
-subject to the calibration budget. The same ordered set of items is used
+The planned confirmatory benchmarks are MMLU \citep{hendrycks2020mmlu},
+ARC-Challenge \citep{clark2018arc}, and HellaSwag \citep{zellers2019hellaswag}.
+GSM8K \citep{cobbe2021gsm} is reserved for exploratory evaluation.
+The same ordered set of items is used
 across contexts within a benchmark. An independent pilot item set is
 reserved for checking runtime, tokenizer behavior and constrained scoring.
-We will freeze the design and analysis code before scoring core items.
+We will publicly timestamp the design and analysis code before scoring core items.
 
 \section{Analysis plan}
 We estimate model-by-condition variation using a balanced factorial
@@ -143,6 +146,9 @@ supported, with denominators and uncertainty.
 \section{Limitations}
 The selected subsets, small instruction-tuned checkpoints, English-language
 benchmarks, fixed templates and GGUF settings bound the study's scope.
+The five-model roster yields ten distinct pairs per benchmark. Pairs share
+models and benchmark items, and the results describe comparisons among these
+checkpoints.
 MMLU subject balancing defines a particular mixture of tasks. Item-level
 uncertainty conditions on the selected models and deployment settings.
 Public benchmark contamination and parser ambiguity can influence
@@ -156,6 +162,13 @@ The release plan retains item IDs and eligible derived data. Model outputs
 will be screened for reproduced benchmark text before public distribution.
 Training data and model weights are outside the release. The compute record,
 author disclosure and release terms will be finalized before submission.
+
+\paragraph{Draft AI-assistance disclosure for author review.}
+OpenAI Codex assisted with literature searches, editing and drafting,
+implementation of the evaluation and analysis scripts, and operation of
+the pilot runs. The author will review the sources, code, evidence and
+manuscript claims and approve the disclosure under the submission venue's
+policy.
 
 \bibliography{refs}
 \end{document}

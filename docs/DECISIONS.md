@@ -16,9 +16,17 @@
 
 ## 2026-11-23
 
+- Apply pre-freeze addendum v1.1. The confirmatory grid is five models from at least three distinct families, MMLU, ARC-Challenge and HellaSwag, four precisions (F16, Q8_0, Q4_K_M, Q3_K_M), four prompts (T0, T1, T4, T5) and all three MC scoring methods. GSM8K remains exploratory. Inference is conditional on this roster and its overlapping pairs.
+
+- Test H2 in at least two of three benchmarks, and retain H3b's positive Spearman trend threshold for four of five models. Decide H3a and H4 after calibration, with at least 0.80 power required for H4. Validate H1 decisiveness with aligned pilot outcomes and projected item counts. Evaluate 90% paired intervals if a benchmark projects fewer than four decisive pairs, and retain any-flip and the split-half reference noise floor.
+
+- Require an exact public GitHub registration tag and a matching public Zenodo archive before core execution. Randomize the order of model/template/benchmark blocks, run all four precisions of each block in one GPU session, and reject mixed session, device or driver within a block when validating the core grid. Quarantine an incomplete block before starting it again in a different session.
+
 - Use nested seeded context prefixes for the configuration budget curve, with a separate spread-across-quantizations strategy. Compute Kendall tau-b on exact cumulative correct counts across a common benchmark item set. This preserves accuracy ties and avoids repeatedly ranking configurations at each budget.
 - A same-slot CPU repeat reproduced all labels, while changing the slot count altered some predictions. Calibrate the CUDA slot policy separately and keep it fixed across study cells.
 
 - The four paired CPU T0 checks qualify a first-paragraph stop as a candidate for calibration. A draft manifest can encode it with the t0_stop_at_blank_line YAML boolean. The core runner and analysis verify matching per-cell provenance. The registration must still choose the policy after CUDA validation.
 
 - Audit v3 row provenance and timing separately from device layer placement. The pinned server emits layer placement at trace verbosity, so the parity notebook enables trace logging and checks actual offload before treating its outputs as CUDA evidence. Rebuild the pinned runtime and compare regenerated checkpoint hashes against the CPU registry because the nested artifacts were unavailable through the v3 download endpoint.
+
+- Keep the paired H3 bootstrap interval as a measure of the sample operational contrast. Equal population reversal rates with unequal accuracy gaps produced substantial false rejection when the candidate centered bootstrap was interpreted as a population test. Evaluate the simultaneous direction bound on realistic grid sizes before selecting confirmatory inference.

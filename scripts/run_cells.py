@@ -23,10 +23,14 @@ parser.add_argument(
 )
 parser.add_argument("--backend", choices=["cpu", "cuda"], default="cpu")
 parser.add_argument("--gpu-name")
+parser.add_argument("--gpu-driver")
+parser.add_argument("--session-id")
 parser.add_argument("--slots", type=int, default=1)
 parser.add_argument("--max-minutes", type=float, default=60)
 parser.add_argument("--pilot-items", type=int, choices=range(1, 61))
 parser.add_argument("--pilot-stop-at-blank-line", action="store_true")
+parser.add_argument("--pilot-mc-stop", choices=("none", "guarded_blank_line"))
+parser.add_argument("--pilot-mc-cap", type=int, default=64)
 parser.add_argument("--parity-repeat")
 args = parser.parse_args()
 if args.slots < 1 or args.max_minutes <= 0:
@@ -38,6 +42,8 @@ if args.parity_repeat is not None and (
     parser.error("Use an alphanumeric label for an isolated parity repeat.")
 if args.backend == "cuda" and not args.gpu_name:
     parser.error("Record the GPU name for CUDA runs.")
+if bool(args.gpu_driver) != bool(args.session_id):
+    parser.error("Provide the GPU driver and session ID together.")
 
 registry = yaml.safe_load(Path("configs/models.yaml").read_text("utf-8"))
 models = {entry["id"]: entry for entry in registry["candidates"] + registry["substitutes"]}
@@ -54,6 +60,13 @@ if args.pilot_stop_at_blank_line and (
     args.partition != "pilot" or any(t not in {"T0", "T1", "T2", "T3"} for _, t in cells)
 ):
     parser.error("Blank-line stopping is exploratory and applies only to raw MC pilot prompts.")
+if args.pilot_mc_stop and (
+    args.partition != "pilot"
+    or args.pilot_stop_at_blank_line
+    or args.pilot_mc_cap < 1
+    or any(t in GSM_TEMPLATES for _, t in cells)
+):
+    parser.error("Use the paired stop and cap settings on multiple-choice pilot cells only.")
 plan = {}
 manifest = {}
 if args.partition != "pilot" and args.pilot_items is not None:
@@ -62,8 +75,12 @@ if args.partition == "parity" and args.benchmarks != ["mmlu"]:
     parser.error("Only MMLU has a dedicated parity subset.")
 if args.partition == "core":
     plan, entries = check_freeze()
-    if (args.backend, args.slots, args.gpu_name) != ("cuda", plan["slots"], plan["gpu_name"]):
+    if (args.backend, args.slots) != ("cuda", plan["slots"]) or args.gpu_name not in plan.get(
+        "gpu_names", [plan["gpu_name"]]
+    ):
         parser.error("Core execution must use the registered CUDA backend, GPU and slot count.")
+    if not (args.gpu_driver and args.gpu_driver.strip() and args.session_id and args.session_id.strip()):
+        parser.error("Record the actual GPU driver and session ID for core execution.")
     manifest = {
         (row["benchmark"], row["template"]): row
         for row in entries
@@ -83,6 +100,10 @@ metadata = {
     "gpu_name": args.gpu_name,
     "slots": args.slots,
 }
+if args.partition == "core":
+    metadata.update(stop_rule=plan["stop_rule"], mc_generation_cap=plan["mc_generation_cap"])
+if args.gpu_driver:
+    metadata.update(gpu_driver=args.gpu_driver, session_id=args.session_id)
 root = (
     Path("results/raw")
     if manifest
@@ -93,6 +114,9 @@ if args.pilot_items is not None:
 if args.pilot_stop_at_blank_line:
     root = root / "blank-line-stop"
     metadata["pilot_stop_at_blank_line"] = True
+if args.pilot_mc_stop:
+    root = root / f"mc-stop-{args.pilot_mc_stop}-cap-{args.pilot_mc_cap}"
+    metadata.update(stop_rule=args.pilot_mc_stop, mc_generation_cap=args.pilot_mc_cap)
 if args.parity_repeat is not None:
     root = root / "repeats" / args.parity_repeat
     metadata["parity_repeat"] = args.parity_repeat

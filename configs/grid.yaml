@@ -8,9 +8,10 @@ reference_gsm8k: [F16, G0, G-lenient]
 headline_mc: [Q4_K_M, T4, G-lenient]
 tier1:
   models: 5
+  minimum_families: 3
   quants: [F16, Q8_0, Q4_K_M, Q3_K_M]
   templates: [T0, T1, T4, T5]
-  benchmarks: [mmlu, arc]
+  benchmarks: [mmlu, arc, hellaswag]
 core:
   models: 6
   mc_quants: [F16, Q8_0, Q5_K_M, Q4_K_M, Q3_K_M]

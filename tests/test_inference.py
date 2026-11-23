@@ -3,7 +3,7 @@ import pytest
 
 from rankfrag.analysis.inference import format_trends, holm, partial_conjunction
 from rankfrag.analysis.metrics import evaluate
-from rankfrag.analysis.summary import global_reversal_p, pooled_rates
+from rankfrag.analysis.summary import global_reversal_p, pooled_rates, population_scoring_reversal_p
 
 
 def test_holm_preserves_family_size_for_missing_test():
@@ -41,3 +41,18 @@ def test_format_trend_uses_a_shared_template():
         ("mmlu", "a", "F16", "T1", 100, 100),
     ]
     assert format_trends(rows)[0]["rho"] == pytest.approx(1)
+
+
+@pytest.mark.parametrize("unknown", [None, "reference", "strict", "constrained"])
+def test_scoring_population_bound_requires_each_direction(unknown):
+    ref = ("F16", "T0", "L")
+    strict = ("Q4_K_M", "T4", "G-strict")
+    constrained = ("Q4_K_M", "T4", "L")
+    wins = np.array([[[50], [10], [50]]])
+    losses = 60 - wins
+    if unknown is not None:
+        idx = ("reference", "strict", "constrained").index(unknown)
+        wins[0, idx, 0] = losses[0, idx, 0] = 30
+    trial = ([ref, strict, constrained], 0, {"wins": wins, "losses": losses})
+    p = population_scoring_reversal_p([trial])
+    assert p < 0.001 if unknown is None else p == 1

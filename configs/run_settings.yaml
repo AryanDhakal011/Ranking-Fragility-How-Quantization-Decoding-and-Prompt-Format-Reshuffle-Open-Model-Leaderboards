@@ -1,0 +1,6 @@
+# Calibration draft. Nulls are unresolved and prohibit confirmatory execution.
+backend: cuda
+slots: null
+gpu_name: null
+stop_rule: null
+mc_generation_cap: null
