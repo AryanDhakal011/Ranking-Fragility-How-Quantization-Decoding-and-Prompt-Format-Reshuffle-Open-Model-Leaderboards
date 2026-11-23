@@ -14,6 +14,19 @@
           "bytes": 1282439168
         }
       }
+    },
+    "ibm-granite/granite-3.3-2b-instruct": {
+      "revision": "707f574c62054322f6b5b04b6d075f0a8f05e0f0",
+      "artifacts": {
+        "F16": {
+          "sha256": "ed31999ae4a5ec49300afafd2b286c9d5e55bf8f89764306106b291b12d8cbb5",
+          "bytes": 5069157824
+        },
+        "Q4_K_M": {
+          "sha256": "e5766238b034b1759408413f7c74c1c531c05005628f6f00d6ea5d979558a6fa",
+          "bytes": 1545302976
+        }
+      }
     }
   }
 }

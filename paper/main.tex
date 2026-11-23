@@ -63,6 +63,11 @@ ordering of compression methods. \citet{neuhof2026uncertainty} study
 uncertainty in MMLU ranks under task variability. Our comparison follows
 the same pairs of models across quantization, prompt and scoring conditions
 and reports decision consequences in a fixed inference stack.
+Batch shape and numerical precision can alter greedy outputs
+\citep{yuan2025numerics}. Inference engines can also change benchmark
+scores when weights, decoding parameters, and hardware are held fixed
+\citep{pape2026backend}. We record batch and engine settings and treat
+backend parity as a separate validation question.
 \fi
 
 \section{Measures}

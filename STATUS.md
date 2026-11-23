@@ -5,7 +5,7 @@ Updated 2026-11-23, Nepal time. Kaggle reported approximately 0.02 GPU hours use
 | Gate | State | Evidence needed next |
 | --- | --- | --- |
 | 0 Literature, venues, model selection | Audit, venue review and candidate registry complete | Resolve gated access or confirm ungated substitutes after conversion checks |
-| 1 Pilot validation | Windows CPU smoke and first study checkpoint verified | Private CUDA pilot v3 queued. Remaining checkpoints, GPU throughput, tokenization and cross-backend parity pending. |
+| 1 Pilot validation | Windows CPU smoke and first study checkpoint verified | Private CUDA pilot v3 running. Remaining checkpoints, GPU throughput, tokenization and cross-backend parity pending. |
 | 2 Registration | Protocol draft in prereg/DRAFT.md | Calibration-informed grid, validated confirmatory tests, full artifact hashes and prereg-v1 tag |
 | 3–4 Main campaign | Pending | Frozen design, complete Tier 1 and calibrated Tier 2 |
 | 5 Paper, release and submission | ACL-format protocol PDFs compiled and visually checked | Audited results, final figures and tables, manuscript conclusions, release and author approval |
@@ -17,10 +17,12 @@ Updated 2026-11-23, Nepal time. Kaggle reported approximately 0.02 GPU hours use
 - Qwen3-1.7B F16 was converted from the pinned source checkpoint, then quantized locally to Q4_K_M. Both artifacts passed sanity generation and SHA-256 checks.
 - The constrained-token check agreed on 100 of 100 tested CPU pilot examples.
 - Both 60-item MMLU cells finished for T0 and T4 in each of F16 and Q4_K_M. Both 200-item CPU T4 baselines finished. Paired T0 stop diagnostics are recorded in docs/CALIBRATION.md.
+- Granite 3.3 2B Instruct F16 and Q4_K_M converted and passed CPU generation checks. Artifact hashes are in configs/artifacts.json.
+- On 200 Qwen3-1.7B Q4_K_M MMLU T4 items, one-slot and four-slot CPU runs agreed on 191 constrained, 189 strict, and 190 lenient predictions. One-slot repeats matched all 200 by each scoring method.
 - 78 local tests passed and lint passed. Core execution is gated on the registration tag. Synthetic testing invalidated the raw variance-share interval and supports evaluating a cross-item correction.
 
 ## Critical path
 
-Kaggle authentication, private data attachment and T4 device detection succeeded. Version 1 stopped at its bundle checkout. Version 2 checked out the repository and installed dependencies, then CMake failed to link the optional CUDA virtual memory component. Version 3 uses the pinned engine with the supported GGML_CUDA_NO_VMM build option and is waiting for a worker assignment. Batch scheduling is the current external dependency.
+Kaggle authentication, private data attachment and T4 device detection succeeded. Version 1 stopped at its bundle checkout. Version 2 checked out the repository and installed dependencies, then CMake failed to link the optional CUDA virtual memory component. Version 3 uses the pinned engine with the supported GGML_CUDA_NO_VMM build option and passed CUDA configuration after worker assignment. Compilation and pilot inference are still in progress.
 
 The confirmatory grid, hypothesis outcomes, release DOI and submission remain pending.

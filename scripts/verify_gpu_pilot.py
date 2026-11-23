@@ -1,5 +1,6 @@
 import argparse
 import json
+import re
 from collections import Counter
 from datetime import datetime
 from pathlib import Path
@@ -22,6 +23,13 @@ model = next(m for m in registry["candidates"] if m["id"] == model_id)
 root = args.results / "cuda" / str(args.slots) / model_id
 output = []
 for quant in ("F16", "Q4_K_M"):
+    log_path = root / quant / "server.log"
+    log = log_path.read_text("utf-8", errors="replace")
+    layers = re.findall(r"offloaded (\d+)/(\d+) layers to GPU", log)
+    if not layers or any(
+        int(offloaded) != int(total) or int(total) == 0 for offloaded, total in layers
+    ):
+        raise ValueError(f"Expected full CUDA weight offload in {log_path}")
     hashes = set()
     for benchmark in ("mmlu", "arc"):
         ids = set(read_subset(benchmark, "pilot"))
@@ -68,6 +76,7 @@ for quant in ("F16", "Q4_K_M"):
                     "template": template,
                     "n": len(rows),
                     "wall_seconds": elapsed,
+                    "gpu_offloaded_layers": int(layers[-1][0]),
                     "items_per_second": len(rows) / elapsed,
                     "empty": sum(not row["gen_text"].strip() for row in rows),
                     "truncated": sum(row["truncated"] for row in rows),

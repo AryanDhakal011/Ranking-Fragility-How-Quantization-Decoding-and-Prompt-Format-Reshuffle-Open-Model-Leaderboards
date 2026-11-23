@@ -33,3 +33,7 @@ The 60-item Qwen3-1.7B Q4_K_M MMLU T0 stop comparison used matching pilot IDs. A
 Both 200-item MMLU T4 CPU parity baselines completed for Qwen3-1.7B. CUDA comparisons will require the same GGUF hashes, engine revision, template and item IDs.
 
 The equivalent 60-item F16 comparison reduced cap hits from 60 to 21 and generated tokens from 1,920 to 901. Constrained, strict, and lenient predictions matched on all 60 ordered pairs. Strict rejection stayed at seven items. The full T4 pilot shards subsequently resumed to 60/60 at both precisions.
+
+With the same Qwen3-1.7B Q4_K_M weights and T4 prompt, one-slot and four-slot CPU runs agreed on 191/200 constrained, 189/200 strict and 190/200 lenient predictions. A fresh one-slot run matched all 200 under each scoring rule. This isolates a change associated with slot configuration or the batching it induces in this test. It does not identify a CUDA effect. Preserve a fixed slot policy in the study and validate CUDA agreement independently before choosing it.
+
+Granite 3.3 2B Instruct F16 and Q4_K_M were created from its pinned checkpoint and passed local sanity generation. The model remains an ungated candidate.

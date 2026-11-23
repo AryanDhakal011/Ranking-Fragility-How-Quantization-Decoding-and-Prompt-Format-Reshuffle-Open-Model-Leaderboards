@@ -56,3 +56,10 @@ Web search queries included the indexes by name and targeted site searches. Goog
 28. site:openreview.net Efficient multi-prompt evaluation LLMs few prompts
 29. site:semanticscholar.org When Benchmarks are Targets
 30. site:scholar.google.com leaderboard evaluation prompt rank quantization
+
+## Numerical reproducibility follow-up
+
+Checked 2026-11-23 after observing a slot-count effect in CPU calibration.
+
+- [Yuan et al., NeurIPS 2025](https://papers.nips.cc/paper_files/paper/2025/hash/f80094a824ba5912d4a2de169c404a40-Abstract-Conference.html) evaluate the sensitivity of greedy outputs to batch size, GPU hardware and arithmetic precision. Numerical reproducibility is established prior art. Our batching checks characterize the execution conditions for the rank experiment.
+- [Pape, Evertz and Schönherr, 2026 preprint](https://arxiv.org/abs/2605.19537) hold model, decoding and hardware fixed and compare multiple inference backends. Their examples include llama.cpp. We identify the engine and batch policy for the precision, prompt and scoring grid.

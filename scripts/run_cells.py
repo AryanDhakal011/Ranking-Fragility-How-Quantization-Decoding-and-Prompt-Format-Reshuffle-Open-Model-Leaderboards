@@ -1,4 +1,5 @@
 import argparse
+import re
 import time
 from pathlib import Path
 
@@ -26,9 +27,15 @@ parser.add_argument("--slots", type=int, default=1)
 parser.add_argument("--max-minutes", type=float, default=60)
 parser.add_argument("--pilot-items", type=int, choices=range(1, 61))
 parser.add_argument("--pilot-stop-at-blank-line", action="store_true")
+parser.add_argument("--parity-repeat")
 args = parser.parse_args()
 if args.slots < 1 or args.max_minutes <= 0:
     parser.error("Slots and time limit must be positive.")
+if args.parity_repeat is not None and (
+    args.partition != "parity"
+    or re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_-]{0,39}", args.parity_repeat) is None
+):
+    parser.error("Use an alphanumeric label for an isolated parity repeat.")
 if args.backend == "cuda" and not args.gpu_name:
     parser.error("Record the GPU name for CUDA runs.")
 
@@ -86,6 +93,9 @@ if args.pilot_items is not None:
 if args.pilot_stop_at_blank_line:
     root = root / "blank-line-stop"
     metadata["pilot_stop_at_blank_line"] = True
+if args.parity_repeat is not None:
+    root = root / "repeats" / args.parity_repeat
+    metadata["parity_repeat"] = args.parity_repeat
 root = root / args.model / args.quant
 indexed = {}
 deadline = time.monotonic() + 60 * args.max_minutes
