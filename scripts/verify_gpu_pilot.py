@@ -9,7 +9,7 @@ import yaml
 
 from rankfrag.design import read_subset
 from rankfrag.runner import key_for
-from rankfrag.server import LLAMA_COMMIT
+from rankfrag.server import LLAMA_COMMIT, cuda_offloaded_layers
 
 parser = argparse.ArgumentParser(description="Verify the first private CUDA pilot output.")
 parser.add_argument("results", type=Path, help="Rankfrag results/pilot directory")
@@ -32,10 +32,9 @@ output = []
 for quant in ("F16", "Q4_K_M"):
     log_path = root / quant / "server.log"
     log = log_path.read_text("utf-8", errors="replace")
-    layers = re.findall(r"offloaded (\d+)/(\d+) layers to GPU", log)
-    if (not layers and not args.allow_missing_offload_log) or any(
-        int(offloaded) != int(total) or int(total) == 0 for offloaded, total in layers
-    ):
+    layers = cuda_offloaded_layers(log)
+    placement_logged = re.search(r"offloaded \d+/\d+ layers to GPU", log)
+    if layers is None and (placement_logged or not args.allow_missing_offload_log):
         raise ValueError(f"Expected full CUDA weight offload in {log_path}")
     hashes = set()
     for benchmark in ("mmlu", "arc"):
@@ -83,7 +82,7 @@ for quant in ("F16", "Q4_K_M"):
                     "template": template,
                     "n": len(rows),
                     "wall_seconds": elapsed,
-                    "gpu_offloaded_layers": int(layers[-1][0]) if layers else None,
+                    "gpu_offloaded_layers": layers,
                     "items_per_second": len(rows) / elapsed,
                     "empty": sum(not row["gen_text"].strip() for row in rows),
                     "truncated": sum(row["truncated"] for row in rows),

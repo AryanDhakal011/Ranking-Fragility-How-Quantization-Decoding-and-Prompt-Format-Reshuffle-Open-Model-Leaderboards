@@ -17,6 +17,7 @@ FROZEN_PATHS = (
     "data/subsets",
     "src/rankfrag",
     "scripts/run_cells.py",
+    "scripts/run_campaign_shard.py",
     "scripts/run_analysis.py",
     "requirements.lock",
 )

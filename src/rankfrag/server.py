@@ -9,6 +9,18 @@ import httpx
 LLAMA_COMMIT = "e300919cc704ddde3a8a8346a8714f57eeeee71b"
 
 
+def cuda_offloaded_layers(log_text):
+    layers = re.findall(r"offloaded (\d+)/(\d+) layers to GPU", log_text)
+    buffers = re.findall(r"\bCUDA\d+\s+model buffer size\s*=\s*([\d.]+) MiB", log_text)
+    if (
+        not layers
+        or any(int(loaded) != int(total) or int(total) == 0 for loaded, total in layers)
+        or not any(float(size) > 0 for size in buffers)
+    ):
+        return None
+    return int(layers[-1][0])
+
+
 class Server:
     def __init__(self, client: httpx.Client):
         self.client = client
@@ -84,7 +96,10 @@ def engine(executable, gguf, log, *, slots, backend):
         "off",
         "--no-context-shift",
     ]
+    if backend == "cuda":
+        cmd.extend(("--log-verbosity", "4"))
     with log.open("ab") as output:
+        startup_offset = output.tell()
         flags = subprocess.CREATE_NO_WINDOW if hasattr(subprocess, "CREATE_NO_WINDOW") else 0
         process = subprocess.Popen(cmd, stdout=output, stderr=output, creationflags=flags)
         try:
@@ -102,6 +117,17 @@ def engine(executable, gguf, log, *, slots, backend):
                     time.sleep(0.5)
                 else:
                     raise TimeoutError(f"Server startup timed out. See {log}.")
+                if backend == "cuda":
+                    # The server logger can flush startup messages just after /health is ready.
+                    for _ in range(20):
+                        with log.open("rb") as stream:
+                            stream.seek(startup_offset)
+                            startup = stream.read().decode("utf-8", errors="replace")
+                        if cuda_offloaded_layers(startup) is not None:
+                            break
+                        time.sleep(0.1)
+                    else:
+                        raise RuntimeError(f"Full CUDA weight offload was not verified in {log}.")
                 yield Server(client)
         finally:
             if process.poll() is None:
