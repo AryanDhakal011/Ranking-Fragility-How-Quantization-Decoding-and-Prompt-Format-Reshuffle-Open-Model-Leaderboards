@@ -39,3 +39,5 @@ With the same Qwen3-1.7B Q4_K_M weights and T4 prompt, one-slot and four-slot CP
 Granite 3.3 2B Instruct F16 and Q4_K_M were created from its pinned checkpoint and passed local sanity generation. The model remains an ungated candidate.
 
 A 60-item MMLU T0 repeat on Granite Q4_K_M reproduced the token-saving pattern. Cap hits fell from 60 to 1 and generated tokens fell from 1,920 to 432. Constrained, strict, and lenient labels were identical for all 60 pairs. Both arms had zero strict rejects.
+
+SmolLM2-1.7B Instruct Q4_K_M gave the same result on labels in the 60-item MMLU T0 stop comparison. Cap hits fell from 13 to 1 and generated tokens fell from 585 to 342. Strict rejection stayed at 29/60. Across the four paired CPU runs, the blank-line stop retained every observed prediction. It remains a candidate for canonical T0, with CUDA, additional models and additional benchmarks to check.

@@ -23,3 +23,7 @@
 - Completed both 200-item MMLU T4 CPU baselines for Qwen3-1.7B at F16 and Q4_K_M. CUDA parity still requires matching artifacts and cells.
 - Kaggle v2 checked out the source and installed dependencies. Its CUDA 13.0 CMake configuration failed at an optional direct driver link. Preserved the full log in .local/kaggle-pilot-v2.log. Enabled the pinned engine's GGML_CUDA_NO_VMM option, created the next private dataset version and submitted pilot v3. The current account reported 29.98 of 30 GPU hours remaining.
 - Used paired synthetic data to reject the naive percentile interval for ranking-relevant variance share. Added and unit-tested a cross-item correction. Documented H2 and H3 candidate calibration in docs/INFERENCE_VALIDATION.md.
+
+- Version 3 was assigned a worker and passed CMake configuration with the CUDA VMM option disabled. The private source bundle was downloaded back and matched the uploaded bundle by SHA-256. The build logs showed CUDA object compilation.
+- Repeated the Qwen MMLU T4 CPU cell on all 200 parity IDs. Slot-count comparison was 191/200 constrained, 189/200 strict and 190/200 lenient. A fresh one-slot repeat matched all responses after parsing.
+- Validated pinned F16 and Q4_K_M checkpoint generation for Granite and SmolLM2. Expanded the paired T0 stop diagnostic to these two families and F16 Qwen. The analysis entry point recovered a planted reversal from synthetic JSONL input and passed all 80 repository tests.

@@ -1,6 +1,6 @@
 # Research status
 
-Updated 2026-11-23, Nepal time. Kaggle reported approximately 0.02 GPU hours used and 29.98 hours remaining of 30.00. Spend $0.
+Updated 2026-11-23, Nepal time. Kaggle reported approximately 0.29 GPU hours used and 29.71 hours remaining of 30.00. Spend $0.
 
 | Gate | State | Evidence needed next |
 | --- | --- | --- |
