@@ -27,6 +27,19 @@
           "bytes": 1545302976
         }
       }
+    },
+    "HuggingFaceTB/SmolLM2-1.7B-Instruct": {
+      "revision": "31b70e2e869a7173562077fd711b654946d38674",
+      "artifacts": {
+        "F16": {
+          "sha256": "c21bc39d9c16ba3dcacb19fcdfdfe0681efa5c701565d452831ef4c605a5fea9",
+          "bytes": 3424735904
+        },
+        "Q4_K_M": {
+          "sha256": "c3eb77c711835df31c73c0ce097afc3a3564b90347a3ffeb9ea48a1f99655b6f",
+          "bytes": 1055609504
+        }
+      }
     }
   }
 }

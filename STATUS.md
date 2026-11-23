@@ -17,9 +17,9 @@ Updated 2026-11-23, Nepal time. Kaggle reported approximately 0.02 GPU hours use
 - Qwen3-1.7B F16 was converted from the pinned source checkpoint, then quantized locally to Q4_K_M. Both artifacts passed sanity generation and SHA-256 checks.
 - The constrained-token check agreed on 100 of 100 tested CPU pilot examples.
 - Both 60-item MMLU cells finished for T0 and T4 in each of F16 and Q4_K_M. Both 200-item CPU T4 baselines finished. Paired T0 stop diagnostics are recorded in docs/CALIBRATION.md.
-- Granite 3.3 2B Instruct F16 and Q4_K_M converted and passed CPU generation checks. Artifact hashes are in configs/artifacts.json.
+- Granite 3.3 2B Instruct and SmolLM2-1.7B Instruct F16 and Q4_K_M converted and passed CPU generation checks. Artifact hashes are in configs/artifacts.json.
 - On 200 Qwen3-1.7B Q4_K_M MMLU T4 items, one-slot and four-slot CPU runs agreed on 191 constrained, 189 strict, and 190 lenient predictions. One-slot repeats matched all 200 by each scoring method.
-- 78 local tests passed and lint passed. Core execution is gated on the registration tag. Synthetic testing invalidated the raw variance-share interval and supports evaluating a cross-item correction.
+- 80 local tests passed and lint passed. Core execution is gated on the registration tag. Synthetic testing invalidated the raw variance-share interval and supports evaluating a cross-item correction.
 
 ## Critical path
 

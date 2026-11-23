@@ -93,7 +93,7 @@ for benchmark, grid in grids.items():
             ]
         )
     for strategy, rows in budget_curve(
-        r["accuracy"][0, deployed], [contexts[i][0] for i in deployed]
+        correctness[deployed].sum(axis=-1), [contexts[i][0] for i in deployed]
     ).items():
         curve.extend([benchmark, strategy, *row] for row in rows)
     if benchmark != "gsm8k":

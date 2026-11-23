@@ -13,3 +13,8 @@
 - Use orthogonal sums of squares on a complete balanced subgrid, explicitly including the highest interaction as a descriptive term. This avoids treating that term as an independently measured error and permits all model interactions to be counted. For a cut that removes selected quant-template combinations, restrict H2 to complete shared quant levels and report the restriction prospectively.
 - Treat no decisive reference pairs and one-class predictor folds as undefined. A null or inconclusive result cannot support a robustness certificate without a prespecified practical margin and sufficiently small upper uncertainty bound.
 - Reserve 200 additional MMLU items for backend parity and batch-repeat validation. Choose the next block after the core and calibration IDs in the same seeded subject-balanced sequence. This resolves the different requested sizes for the calibration subset and parity check without exposing core rows before registration.
+
+## 2026-11-23
+
+- Use nested seeded context prefixes for the configuration budget curve, with a separate spread-across-quantizations strategy. Compute Kendall tau-b on exact cumulative correct counts across a common benchmark item set. This preserves accuracy ties and avoids repeatedly ranking configurations at each budget.
+- A same-slot CPU repeat reproduced all labels, while changing the slot count altered some predictions. Calibrate the CUDA slot policy separately and keep it fixed across study cells.

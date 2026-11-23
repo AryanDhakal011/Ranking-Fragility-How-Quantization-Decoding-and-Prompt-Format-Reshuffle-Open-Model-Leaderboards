@@ -37,3 +37,5 @@ The equivalent 60-item F16 comparison reduced cap hits from 60 to 21 and generat
 With the same Qwen3-1.7B Q4_K_M weights and T4 prompt, one-slot and four-slot CPU runs agreed on 191/200 constrained, 189/200 strict and 190/200 lenient predictions. A fresh one-slot run matched all 200 under each scoring rule. This isolates a change associated with slot configuration or the batching it induces in this test. It does not identify a CUDA effect. Preserve a fixed slot policy in the study and validate CUDA agreement independently before choosing it.
 
 Granite 3.3 2B Instruct F16 and Q4_K_M were created from its pinned checkpoint and passed local sanity generation. The model remains an ungated candidate.
+
+A 60-item MMLU T0 repeat on Granite Q4_K_M reproduced the token-saving pattern. Cap hits fell from 60 to 1 and generated tokens fell from 1,920 to 432. Constrained, strict, and lenient labels were identical for all 60 pairs. Both arms had zero strict rejects.

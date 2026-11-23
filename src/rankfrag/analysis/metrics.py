@@ -2,7 +2,7 @@ from functools import lru_cache
 from itertools import combinations
 
 import numpy as np
-from scipy.stats import binom, kendalltau, rankdata
+from scipy.stats import binom
 
 
 @lru_cache(maxsize=8)
@@ -84,23 +84,40 @@ def bounds(values):
     return np.quantile(valid, [0.025, 0.975])
 
 
-def budget_curve(accuracy, quantization, *, repeats=1000, seed=20261122):
+def budget_curve(correct_counts, quantization, *, repeats=1000, seed=20261122):
+    """Estimate agreement along random nested context prefixes."""
+    counts = np.asarray(correct_counts, dtype=np.int64)
+    if counts.ndim != 2 or len(counts) != len(quantization) or not len(counts):
+        raise ValueError(
+            "Expected context × model correct counts with aligned quantization levels."
+        )
     rng = np.random.default_rng(seed)
-    consensus = rankdata(accuracy.mean(axis=0), method="average")
-    groups = [np.where(np.array(quantization) == q)[0] for q in sorted(set(quantization))]
-    data = {"random": [], "stratified": []}
-    for size in range(1, len(accuracy) + 1):
-        values = {strategy: [] for strategy in data}
-        for _ in range(repeats):
-            random = rng.permutation(len(accuracy))
-            first = rng.permutation([rng.choice(group) for group in groups])
-            ordered = np.r_[first, random[~np.isin(random, first)]]
-            for strategy, indexes in (("random", random), ("stratified", ordered)):
-                rank = rankdata(accuracy[indexes[:size]].mean(axis=0), method="average")
-                tau = kendalltau(rank, consensus).statistic
-                if np.isfinite(tau):
-                    values[strategy].append(tau)
-        for strategy, taus in values.items():
-            percentiles = np.quantile(taus, [0.1, 0.5, 0.9]) if taus else [np.nan] * 3
-            data[strategy].append((size, *percentiles, len(taus)))
+    levels = np.asarray(quantization)
+    groups = [np.flatnonzero(levels == q) for q in sorted(set(quantization))]
+    random_orders, stratified_orders = [], []
+    for _ in range(repeats):
+        order = rng.permutation(len(counts))
+        first = rng.permutation([rng.choice(group) for group in groups])
+        random_orders.append(order)
+        stratified_orders.append(np.r_[first, order[~np.isin(order, first)]])
+
+    i, j = np.triu_indices(counts.shape[-1], k=1)
+    consensus = np.sign(counts[:, i].sum(axis=0) - counts[:, j].sum(axis=0))
+    data = {}
+    for strategy, orders in (("random", random_orders), ("stratified", stratified_orders)):
+        prefixes = np.cumsum(counts[np.asarray(orders)], axis=1)
+        signs = np.sign(prefixes[..., i] - prefixes[..., j])
+        denominator = np.sqrt(np.count_nonzero(consensus) * np.count_nonzero(signs, axis=-1))
+        tau = np.divide(
+            (signs * consensus).sum(axis=-1),
+            denominator,
+            out=np.full(denominator.shape, np.nan),
+            where=denominator > 0,
+        )
+        values = []
+        for size, agreements in enumerate(tau.T, 1):
+            valid = agreements[np.isfinite(agreements)]
+            quantiles = np.quantile(valid, [0.1, 0.5, 0.9]) if len(valid) else [np.nan] * 3
+            values.append((size, *quantiles, len(valid)))
+        data[strategy] = values
     return data

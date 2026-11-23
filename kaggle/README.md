@@ -12,3 +12,5 @@ The notebook is prepared for the first authenticated test run. Persistent build/
 On Windows, use an absolute native path from `Resolve-Path` for private dataset publication. The CLI uses the dataset directory name in its upload staging files. The notebook explicitly checks out `main` from the Git bundle, so the bundle need only export that ref.
 
 `kaggle quota --format json` reports the account-specific remaining GPU time. Use the per-version reference for status and logs, for example `OWNER/NOTEBOOK/2`.
+
+After the pilot output passes provenance and GPU offload checks, attach that completed notebook output as a private source for calibration. Run kaggle/restore_cuda_runtime.py with the mounted output path and a fresh writable destination. The helper verifies the copied runtime files and pinned engine commit. Prepend the destination to LD_LIBRARY_PATH before invoking the restored binaries. This reuse path awaits validation against the published pilot output under the private notebook.

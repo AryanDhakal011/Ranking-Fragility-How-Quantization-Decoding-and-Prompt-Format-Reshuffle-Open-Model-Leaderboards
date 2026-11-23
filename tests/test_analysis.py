@@ -2,7 +2,7 @@ import numpy as np
 import pytest
 
 from rankfrag.analysis.decompose import cross_item_variance, orthogonal_effects
-from rankfrag.analysis.metrics import bootstrap_sign_table, evaluate
+from rankfrag.analysis.metrics import bootstrap_sign_table, budget_curve, evaluate
 
 
 def test_planted_reversal_and_nonreversal():
@@ -71,3 +71,15 @@ def test_cross_item_variance_equals_off_diagonal_products():
                 )
             )
         assert [relevant[row], remaining[row]] == pytest.approx(np.mean(pairs, axis=0))
+
+
+def test_configuration_budget_ties_and_full_consensus():
+    counts = np.array([[7, 7, 1], [3, 1, 3], [5, 5, 5], [8, 6, 3]])
+    quantization = ["F16", "F16", "Q4", "Q4"]
+    result = budget_curve(counts, quantization, repeats=40, seed=6)
+    for curve in result.values():
+        assert curve[-1] == (4, 1, 1, 1, 40)
+        assert curve[0][-1] < 40
+    all_tied = budget_curve(np.ones((3, 3), dtype=int), ["F16", "Q4", "Q4"], repeats=4)
+    for curve in all_tied.values():
+        assert all(row[-1] == 0 for row in curve)
