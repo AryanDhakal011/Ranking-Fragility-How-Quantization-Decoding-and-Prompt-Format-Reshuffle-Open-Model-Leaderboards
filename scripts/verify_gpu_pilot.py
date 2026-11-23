@@ -1,6 +1,7 @@
 import argparse
 import json
 from collections import Counter
+from datetime import datetime
 from pathlib import Path
 
 import yaml
@@ -55,12 +56,19 @@ for quant in ("F16", "Q4_K_M"):
                 if row["L_pred"] not in ("A", "B", "C", "D"):
                     raise ValueError(f"Invalid constrained answer in {path}")
                 hashes.add(row["gguf_sha256"])
+            ends = [datetime.fromisoformat(row["timestamp"]).timestamp() for row in rows]
+            starts = [end - row["latency_ms"] / 1000 for row, end in zip(rows, ends, strict=True)]
+            elapsed = max(ends) - min(starts)
+            if elapsed <= 0:
+                raise ValueError(f"Invalid timing span in {path}")
             output.append(
                 {
                     "quant": quant,
                     "benchmark": benchmark,
                     "template": template,
                     "n": len(rows),
+                    "wall_seconds": elapsed,
+                    "items_per_second": len(rows) / elapsed,
                     "empty": sum(not row["gen_text"].strip() for row in rows),
                     "truncated": sum(row["truncated"] for row in rows),
                     "strict_invalid": sum(row["strict_pred"] is None for row in rows),
