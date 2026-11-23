@@ -17,3 +17,9 @@
 - Launched private notebook version 1 on the T4 accelerator. The runtime detected two Tesla T4 devices with driver 580.178.04. Version 1 stopped during environment setup when the branch-only bundle left the worktree empty. Preserved the log in .local/kaggle-output/v1.
 - Added and locally tested an explicit main checkout against the same uploaded bundle. Submitted version 2. The account quota endpoint reported 30.00 weekly GPU hours, about 0.01 used, with a reset at 05:45 Nepal time on November 28.
 - Reserved and verified 200 additional MMLU parity IDs. Started the Qwen3-1.7B Q4_K_M T4 CPU baseline on those IDs.
+
+## 2026-11-23 morning
+
+- Completed both 200-item MMLU T4 CPU baselines for Qwen3-1.7B at F16 and Q4_K_M. CUDA parity still requires matching artifacts and cells.
+- Kaggle v2 checked out the source and installed dependencies. Its CUDA 13.0 CMake configuration failed at an optional direct driver link. Preserved the full log in .local/kaggle-pilot-v2.log. Enabled the pinned engine's GGML_CUDA_NO_VMM option, created the next private dataset version and submitted pilot v3. The current account reported 29.98 of 30 GPU hours remaining.
+- Used paired synthetic data to reject the naive percentile interval for ranking-relevant variance share. Added and unit-tested a cross-item correction. Documented H2 and H3 candidate calibration in docs/INFERENCE_VALIDATION.md.

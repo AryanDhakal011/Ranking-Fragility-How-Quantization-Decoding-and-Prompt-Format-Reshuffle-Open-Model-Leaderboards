@@ -27,3 +27,28 @@ def orthogonal_effects(values):
     relevant = sum(ss for term, ss in sums.items() if "model" in term and len(term) > 1)
     rrv = np.divide(relevant, remaining, out=np.full_like(remaining, np.nan), where=remaining > 0)
     return sums, rrv
+
+
+def cross_item_variance(values, weights):
+    """Correct projected squared effects for finite-sample item noise.
+
+    The corrected quantities are averages of inner products between different
+    item projections, so independent draws have the population squared effect
+    as their expectation. A corrected component can be negative.
+    """
+    y = np.asarray(values, dtype=float)
+    weights = np.asarray(weights, dtype=float)
+    if y.ndim != 5 or weights.ndim != 2 or weights.shape[1] != y.shape[0]:
+        raise ValueError("Expected item × model × quant × template × scoring and aligned weights.")
+    n = y.shape[0]
+    if n < 2 or not np.allclose(weights.sum(axis=1), n):
+        raise ValueError("Each bootstrap sample must contain n draws, and n must be at least two.")
+    means = (weights @ y.reshape(n, -1) / n).reshape(-1, *y.shape[1:])
+    fitted, _ = orthogonal_effects(means)
+    item, _ = orthogonal_effects(y)
+    adjusted = {
+        term: (n * ss - weights @ (item[term] / n)) / (n - 1) for term, ss in fitted.items()
+    }
+    relevant = sum(ss for term, ss in adjusted.items() if "model" in term and len(term) > 1)
+    remaining = sum(ss for term, ss in adjusted.items() if term != ("model",))
+    return relevant, remaining

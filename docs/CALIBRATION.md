@@ -25,3 +25,9 @@ T0 frequently continued the benchmark format past the first answer and sometimes
 - Run the disjoint pilot across the final candidate roster, validate tokenizer behavior and measure backend parity and within-backend batch agreement.
 - Record cell quality and context-specific stop behavior. Convert throughput into a tiered projection with a rerun reserve.
 - Select and record the final grid and cuts, validate the planned inferential tests and freeze the registration.
+
+## November 23 follow-up
+
+The 60-item Qwen3-1.7B Q4_K_M MMLU T0 stop comparison used matching pilot IDs. A blank-line stop reduced cap hits from 60 to 12 and generated tokens from 1,920 to 516. Constrained, strict, and lenient labels agreed on all 60 pairs. Strict rejection stayed at one item. Replication across model families and raw prompt templates is pending before a protocol decision.
+
+Both 200-item MMLU T4 CPU parity baselines completed for Qwen3-1.7B. CUDA comparisons will require the same GGUF hashes, engine revision, template and item IDs.

@@ -1,7 +1,7 @@
 import numpy as np
 import pytest
 
-from rankfrag.analysis.decompose import orthogonal_effects
+from rankfrag.analysis.decompose import cross_item_variance, orthogonal_effects
 from rankfrag.analysis.metrics import bootstrap_sign_table, evaluate
 
 
@@ -48,3 +48,26 @@ def test_planted_variance_share_includes_highest_interaction():
     assert terms[("model", "quant", "template", "scoring")] == 16
     assert sum(terms.values()) == pytest.approx(((y - y.mean()) ** 2).sum())
     assert rrv == pytest.approx(1 / 3)
+
+
+def test_cross_item_variance_equals_off_diagonal_products():
+    from itertools import combinations
+
+    items = np.random.default_rng(15).integers(0, 2, (5, 2, 2, 2, 2))
+    weights = np.array([[1, 1, 1, 1, 1], [2, 0, 1, 0, 2]])
+    relevant, remaining = cross_item_variance(items, weights)
+    for row, counts in enumerate(weights):
+        sample = np.repeat(items, counts, axis=0)
+        pairs = []
+        for left, right in combinations(sample, 2):
+            x, _ = orthogonal_effects(left)
+            y, _ = orthogonal_effects(right)
+            midpoint, _ = orthogonal_effects((left + right) / 2)
+            inner = {term: (4 * midpoint[term] - x[term] - y[term]) / 2 for term in x}
+            pairs.append(
+                (
+                    sum(v for term, v in inner.items() if "model" in term and len(term) > 1),
+                    sum(v for term, v in inner.items() if term != ("model",)),
+                )
+            )
+        assert [relevant[row], remaining[row]] == pytest.approx(np.mean(pairs, axis=0))

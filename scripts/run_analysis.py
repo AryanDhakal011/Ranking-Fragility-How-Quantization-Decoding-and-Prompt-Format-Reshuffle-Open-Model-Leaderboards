@@ -6,8 +6,8 @@ import numpy as np
 import pandas as pd
 import yaml
 
-from rankfrag.analysis.decompose import orthogonal_effects
-from rankfrag.analysis.inference import format_trends
+from rankfrag.analysis.decompose import cross_item_variance, orthogonal_effects
+from rankfrag.analysis.inference import centered_bootstrap_p, format_trends
 from rankfrag.analysis.load import assemble, read_grid
 from rankfrag.analysis.metrics import bounds, budget_curve, evaluate
 from rankfrag.analysis.predictor import evaluate_predictor, predictor_rows
@@ -25,7 +25,7 @@ grids, quality = read_grid(args.raw, manifest, plan, reviews)
 models_yaml = yaml.safe_load(Path("configs/models.yaml").read_text("utf-8"))
 registry = {m["id"]: m for m in models_yaml["candidates"] + models_yaml["substitutes"]}
 accuracy, ranks, variance, formats, curve, probes, pairs = [], [], [], [], [], [], []
-mc_results, noise = [], []
+mc_results, noise, corrected_variance = [], [], []
 for benchmark, grid in grids.items():
     models, settings, contexts, correctness = assemble(benchmark, grid)
     reference = contexts.index(
@@ -125,6 +125,28 @@ for benchmark, grid in grids.items():
                 ]
             )
         variance.append([benchmark, "RRV", np.nan, rrv[0], *bounds(rrv[1:]), True])
+        item_grids = (
+            correctness[order]
+            .transpose(2, 1, 0)
+            .reshape(-1, len(models), len(quants), len(templates), 3)
+        )
+        relevant, remaining = cross_item_variance(item_grids, r["bootstrap_weights"])
+        margin = 0.05
+        contrast = relevant - margin * remaining
+        lo, hi = bounds(contrast[1:])
+        corrected_variance.append(
+            {
+                "benchmark": benchmark,
+                "margin": margin,
+                "relevant_ss": relevant[0],
+                "remaining_ss": remaining[0],
+                "corrected_share": relevant[0] / remaining[0] if remaining[0] > 0 else np.nan,
+                "contrast": contrast[0],
+                "basic_ci_lo": 2 * contrast[0] - hi,
+                "basic_ci_hi": 2 * contrast[0] - lo,
+                "candidate_p": centered_bootstrap_p(contrast[0], contrast[1:], 0.0),
+            }
+        )
         probes.extend(predictor_rows(benchmark, models, contexts, reference, r, registry))
 
 pooled = pooled_rates(mc_results)
@@ -143,6 +165,7 @@ tables = {
     "paper_metrics": pd.DataFrame(paper_metrics, columns=["metric", "value", "ci_lo", "ci_hi"]),
     "reversal_existence": pd.DataFrame([{"candidate_p": p_value}]),
     "format_trend": pd.DataFrame(format_trends(formats)),
+    "ranking_variance_inference": pd.DataFrame(corrected_variance),
     "accuracy_cells": pd.DataFrame(
         accuracy, columns=[*context_cols, "model", "n_items", "acc", "ci_lo", "ci_hi"]
     ),
