@@ -19,6 +19,9 @@ parser.add_argument(
 parser.add_argument("--out", type=Path, default=Path(".local/freeze-staging"))
 args = parser.parse_args()
 design = yaml.safe_load(args.design.read_text(encoding="utf-8"))
+t0_stop = design.get("t0_stop_at_blank_line", False)
+if type(t0_stop) is not bool:
+    raise ValueError("t0_stop_at_blank_line must be a YAML boolean.")
 registry = yaml.safe_load(Path("configs/models.yaml").read_text(encoding="utf-8"))
 models = {model["id"]: model for model in registry["candidates"] + registry["substitutes"]}
 if len(set(design["models"])) != len(design["models"]) or len(design["models"]) < 5:
@@ -77,6 +80,7 @@ with manifest.open("w", newline="", encoding="utf-8") as stream:
     writer.writeheader()
     writer.writerows(rows)
 plan = {
+    "t0_stop_at_blank_line": t0_stop,
     "gpu_name": design["gpu_name"],
     "slots": design["slots"],
     "benchmarks": subsets,

@@ -36,7 +36,8 @@ def score_item(server, model, quant, benchmark, template, item, metadata, slot):
         l_pred = l_result["content"].strip()
         if l_pred not in ("A", "B", "C", "D"):
             raise ValueError(f"Invalid constrained result for {item.item_id}: {l_pred!r}")
-    stop = ("\n\n",) if metadata.get("pilot_stop_at_blank_line") else prompt.stop
+    blank_line = metadata.get("pilot_stop_at_blank_line") or metadata.get("t0_stop_at_blank_line")
+    stop = ("\n\n",) if blank_line else prompt.stop
     gen = server.complete(g_tokens, limit=prompt.max_tokens, slot=slot, stop=stop)
     text = gen["content"]
     if benchmark == "gsm8k":

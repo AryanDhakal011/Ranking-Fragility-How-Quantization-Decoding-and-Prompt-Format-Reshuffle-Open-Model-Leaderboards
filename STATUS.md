@@ -5,7 +5,7 @@ Updated 2026-11-23, Nepal time. Kaggle reported approximately 0.29 GPU hours use
 | Gate | State | Evidence needed next |
 | --- | --- | --- |
 | 0 Literature, venues, model selection | Audit, venue review and candidate registry complete | Resolve gated access or confirm ungated substitutes after conversion checks |
-| 1 Pilot validation | Windows CPU smoke and first study checkpoint verified | Private CUDA pilot v3 running. Remaining checkpoints, GPU throughput, tokenization and cross-backend parity pending. |
+| 1 Pilot validation | Windows CPU smoke and first study checkpoint verified | Private CUDA pilot v3 engine compiled. Remaining checkpoints, GPU throughput, tokenization and cross-backend parity pending. |
 | 2 Registration | Protocol draft in prereg/DRAFT.md | Calibration-informed grid, validated confirmatory tests, full artifact hashes and prereg-v1 tag |
 | 3–4 Main campaign | Pending | Frozen design, complete Tier 1 and calibrated Tier 2 |
 | 5 Paper, release and submission | ACL-format protocol PDFs compiled and visually checked | Audited results, final figures and tables, manuscript conclusions, release and author approval |
@@ -23,6 +23,6 @@ Updated 2026-11-23, Nepal time. Kaggle reported approximately 0.29 GPU hours use
 
 ## Critical path
 
-Kaggle authentication, private data attachment and T4 device detection succeeded. Version 1 stopped at its bundle checkout. Version 2 checked out the repository and installed dependencies, then CMake failed to link the optional CUDA virtual memory component. Version 3 uses the pinned engine with the supported GGML_CUDA_NO_VMM build option and passed CUDA configuration after worker assignment. Compilation and pilot inference are still in progress.
+Kaggle authentication, private data attachment and T4 device detection succeeded. Version 1 stopped at its bundle checkout. Version 2 checked out the repository and installed dependencies, then CMake failed to link the optional CUDA virtual memory component. Version 3 uses the pinned engine with the supported GGML_CUDA_NO_VMM build option and built both the CUDA server and quantizer. The server printed the pinned source revision. Retrieval of the private run requires fresh Kaggle CLI authorization.
 
 The confirmatory grid, hypothesis outcomes, release DOI and submission remain pending.

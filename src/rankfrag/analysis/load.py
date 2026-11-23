@@ -49,6 +49,9 @@ def read_grid(root, manifest, plan, quality_reviews=None):
                     "backend": "cuda",
                     "slots": plan["slots"],
                     "gpu_name": plan["gpu_name"],
+                    "t0_stop_at_blank_line": (
+                        True if template == "T0" and plan.get("t0_stop_at_blank_line") else None
+                    ),
                 }
                 if any(row.get(field) != value for field, value in expected.items()):
                     raise ValueError(f"Invalid key or provenance in {path}, item {item}")

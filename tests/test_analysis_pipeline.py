@@ -27,6 +27,7 @@ def test_analysis_entry_point_recovers_planted_reversal(tmp_path, monkeypatch):
     plan = {
         "benchmarks": {"mmlu": {"n": len(ids), "subset_sha256": design.file_sha256(subset)}},
         "slots": 1,
+        "t0_stop_at_blank_line": True,
         "gpu_name": "synthetic",
         "bootstrap_replicates": 100,
         "seed": 20261122,
@@ -76,6 +77,7 @@ def test_analysis_entry_point_recovers_planted_reversal(tmp_path, monkeypatch):
                         "strict_pred": "A" if correct else "B",
                         "lenient_pred": "A" if correct else "B",
                         "gen_text": "A" if correct else "B",
+                        "t0_stop_at_blank_line": True if template == "T0" else None,
                         "truncated": False,
                     }
                 )

@@ -27,3 +27,9 @@
 - Version 3 was assigned a worker and passed CMake configuration with the CUDA VMM option disabled. The private source bundle was downloaded back and matched the uploaded bundle by SHA-256. The build logs showed CUDA object compilation.
 - Repeated the Qwen MMLU T4 CPU cell on all 200 parity IDs. Slot-count comparison was 191/200 constrained, 189/200 strict and 190/200 lenient. A fresh one-slot repeat matched all responses after parsing.
 - Validated pinned F16 and Q4_K_M checkpoint generation for Granite and SmolLM2. Expanded the paired T0 stop diagnostic to these two families and F16 Qwen. The analysis entry point recovered a planted reversal from synthetic JSONL input and passed all 80 repository tests.
+
+## 2026-11-23 evening
+
+- The version 3 live log reached successful CUDA server and quantizer builds. The server identified commit e300919, and the Kaggle worker reported two Tesla T4 devices.
+- The local log reader hit a Windows code-page encoding error during checkpoint download. Use PYTHONIOENCODING=utf-8 for Kaggle log retrieval. The private run status endpoint requires refreshed CLI authorization before outputs can be inspected.
+- Verified that a draft registration can encode canonical T0 stopping with consistent core runner and analysis metadata. All 80 tests passed.

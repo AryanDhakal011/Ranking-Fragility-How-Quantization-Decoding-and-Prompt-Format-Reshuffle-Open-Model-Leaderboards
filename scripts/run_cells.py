@@ -118,8 +118,19 @@ with engine(
             source = {item.item_id: item for item in load_items(bench)}
             indexed[bench] = [source[key] for key in ids]
         path = root / bench / f"{template}__greedy.jsonl"
+        cell_metadata = metadata
+        if template == "T0" and plan.get("t0_stop_at_blank_line", False):
+            cell_metadata = metadata | {"t0_stop_at_blank_line": True}
         complete, expected = run_cell(
-            server, model, args.quant, bench, template, indexed[bench], metadata, path, deadline
+            server,
+            model,
+            args.quant,
+            bench,
+            template,
+            indexed[bench],
+            cell_metadata,
+            path,
+            deadline,
         )
         print(f"{path}: {complete}/{expected}", flush=True)
         if time.monotonic() >= deadline:

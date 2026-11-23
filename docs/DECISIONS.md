@@ -18,3 +18,5 @@
 
 - Use nested seeded context prefixes for the configuration budget curve, with a separate spread-across-quantizations strategy. Compute Kendall tau-b on exact cumulative correct counts across a common benchmark item set. This preserves accuracy ties and avoids repeatedly ranking configurations at each budget.
 - A same-slot CPU repeat reproduced all labels, while changing the slot count altered some predictions. Calibrate the CUDA slot policy separately and keep it fixed across study cells.
+
+- The four paired CPU T0 checks qualify a first-paragraph stop as a candidate for calibration. A draft manifest can encode it with the t0_stop_at_blank_line YAML boolean. The core runner and analysis verify matching per-cell provenance. The registration must still choose the policy after CUDA validation.
