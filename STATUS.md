@@ -1,11 +1,11 @@
 # Research status
 
-Updated 2026-11-23, Nepal time. The latest account check reported 1.03 GPU hours used and 28.97 hours remaining of 30.00. Spend $0.
+Updated 2026-11-25, Nepal time. The latest account check reported 1.44 GPU hours used and 28.56 hours remaining of 30.00. Spend $0.
 
 | Gate | State | Evidence needed next |
 | --- | --- | --- |
 | 0 Literature, venues, model selection | Audit, venue review and candidate registry complete | Resolve gated access or confirm ungated substitutes after conversion checks |
-| 1 Pilot validation | Eight Kaggle pilot cells audited. Both v1.1 calibration and the prior CUDA parity job submitted. All 20 local checkpoints verified. | Aligned five-model pilot, GPU artifact comparison, tokenizer checks, fixed settings, calibrated tests and decisive-pair feasibility |
+| 1 Pilot validation | Eight original pilot cells audited. T4 parity verified with full GPU offload. All 20 local checkpoints and 40 tokenizer BOS checks verified. | Five-model GPU pilot v2, single-slot repeat, guarded stopping, inference validation and pilot-fitted decisive-pair feasibility |
 | 2 Registration | v1.1 protocol draft in prereg/DRAFT.md | Complete freeze package, public GitHub tag and matching Zenodo archive |
 | 3–4 Main campaign | Pending | Frozen design, complete Tier 1 and calibrated Tier 2 |
 | 5 Paper, release and submission | ACL-format protocol PDFs compiled and visually checked | Audited results, final figures and tables, manuscript conclusions, release and author approval |
@@ -23,6 +23,6 @@ Updated 2026-11-23, Nepal time. The latest account check reported 1.03 GPU hours
 
 ## Critical path
 
-Kaggle pilot v3 completed on a two–Tesla T4 worker in 39m33s. Its 480 paired outputs passed ID, row-key, checkpoint and engine provenance checks. The default server verbosity omitted layer placement. The private parity notebook v1 launched with trace logging and full layer-offload verification, a one-slot versus four-slot comparison, a fresh repeat and paired T0 stop checks.
+The completed private parity notebook supplied eight full-offload logs. Four-slot Q4_K_M agreement with one slot fell below 98% for each scoring method. The corrected five-model calibration notebook v2 runs at one slot and adds the remaining T0 reserve and T4 repeat checks. H3a is exploratory because both candidate tests failed null calibration.
 
 The v1.1 confirmatory benchmarks are MMLU, ARC-Challenge and HellaSwag. GSM8K is exploratory. The confirmatory grid, hypothesis outcomes, public timestamp and submission remain pending.

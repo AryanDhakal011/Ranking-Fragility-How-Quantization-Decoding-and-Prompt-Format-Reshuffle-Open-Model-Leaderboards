@@ -29,6 +29,12 @@ Under v1.1, calibrate type I error at each hypothesis's actual null boundary and
 
 The v1.1 scoring stress harness uses five models, four precisions, four templates, three scoring methods and the planned 400/300/300 core item counts. It shares item difficulty across models and contexts and nests strict and lenient correctness. With 450 matched pair-context comparisons, the near-3-point alternative uses 14 planted reversals (3.11 points) and the six-point alternative uses 27. The synthetic stress runs use seed 20261127. Pilot-fitted inference is pending the matched GPU pilot.
 
+On the v1.1 offsetting-reversal scenario, all 1,000 trials returned finite estimates. The centered bootstrap rejected 1,000/1,000 equal-rate null trials. The simultaneous direction test rejected 0/1,000. Both fail the addendum's nominal rejection band. Keep the matched contrast and interval exploratory under the tested procedures. The power runs characterize the candidates and do not override this null failure.
+
+At the discrete near-3-point alternative, the bootstrap's magnitude, interval and nominal p-value gates jointly passed in 286/1,000 trials, rising to 933/1,000 at six points. The simultaneous direction procedure passed in 0/1,000 at either effect. Both procedures rejected 0/1,000 in the aligned-order null.
+
+The 1,000-trial H2 extension reproduced the raw interval failure at zero interaction and at the 5% boundary. The corrected basic interval passed neither boundary trial and passed 0/1,000 at 10% RRV. A studentized U-statistic uses the same unbiased cross-item contrast with a standard error estimated from pair products with two, three, or four distinct items. In the three-benchmark intersection null with true RRV values of 25%, 5%, and 5%, the partial conjunction rejected 18/1,000. It rejected 911/1,000 with all three benchmarks at 10% RRV. The candidate falls below the 3–7% band at the tested boundary despite higher simulated power. Keep H2 exploratory under the procedures tested so far.
+
 ```powershell
 .venv/Scripts/python.exe scripts/simulate_scoring_v11.py --scenario offsetting --trials 1000
 .venv/Scripts/python.exe scripts/simulate_inference.py --h2-only --tier1-h2 --items 300 --trials 1000 --seed 20261128

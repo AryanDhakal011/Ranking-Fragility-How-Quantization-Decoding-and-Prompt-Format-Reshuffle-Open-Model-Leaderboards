@@ -1,9 +1,15 @@
 import numpy as np
 import pytest
 
+from rankfrag.analysis.decompose import cross_item_variance, studentized_variance_contrast
 from rankfrag.analysis.inference import format_trends, holm, partial_conjunction
 from rankfrag.analysis.metrics import evaluate
-from rankfrag.analysis.summary import global_reversal_p, pooled_rates, population_scoring_reversal_p
+from rankfrag.analysis.summary import (
+    global_reversal_p,
+    pooled_rates,
+    population_scoring_reversal_p,
+    split_half,
+)
 
 
 def test_holm_preserves_family_size_for_missing_test():
@@ -56,3 +62,21 @@ def test_scoring_population_bound_requires_each_direction(unknown):
     trial = ([ref, strict, constrained], 0, {"wins": wins, "losses": losses})
     p = population_scoring_reversal_p([trial])
     assert p < 0.001 if unknown is None else p == 1
+
+
+def test_split_half_excess_uses_matched_half_sample_noise():
+    ref = np.array([[1, 1, 1, 1], [0, 0, 0, 0]])
+    grid = np.array([ref, ref, ref[::-1]])
+    noise, excess = split_half(grid, 0, seed=1, repetitions=20)
+    assert np.all(excess[:, :2] == 0)
+    assert np.all(noise == 0)
+    assert np.all(excess[:, 2] == 1)
+
+
+def test_studentized_contrast_matches_cross_item_point_estimate():
+    rng = np.random.default_rng(204)
+    items = rng.integers(0, 2, size=(24, 5, 4, 4, 3))
+    for margin in (0.0, 0.05, 0.20):
+        relevant, remaining = cross_item_variance(items, np.ones((1, len(items))))
+        estimate, _error = studentized_variance_contrast(items, margin=margin)
+        assert estimate == pytest.approx((relevant - margin * remaining)[0])

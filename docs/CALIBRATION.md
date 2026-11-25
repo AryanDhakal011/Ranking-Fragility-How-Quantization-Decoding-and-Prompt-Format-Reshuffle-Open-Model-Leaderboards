@@ -66,3 +66,20 @@ In Q4_K_M MMLU T4, four of the 18 capped generations retained a strict label and
 ## Addendum v1.1
 
 The five pilot candidates passed CPU sanity generation at all four required precisions. The 20 binary hashes were independently recomputed and are recorded in `configs/artifacts.json`. GPU artifact generation and the aligned three-benchmark pilot were submitted separately. On two Qwen Q4_K_M MMLU T0 items, the prospective guarded stream reduced the 64-token-cap hits from two to zero, with both strict and lenient predictions unchanged. This checks implementation only. The broad 99.5% agreement threshold and net truncation reduction remain to be evaluated.
+
+## November 25 parity audit
+
+The downloaded parity and stop archives held eight llama-server logs. All eight report 29/29 layers offloaded and positive CUDA model buffer allocation. Each T4 parity shard contains the same 200 reserved MMLU IDs, and matching comparisons use identical checkpoint hashes.
+
+| Matched T4 comparison | Constrained | Strict | Lenient |
+| --- | ---: | ---: | ---: |
+| CPU vs CUDA, F16, one slot | 197/200 | 200/200 | 200/200 |
+| CPU vs CUDA, Q4_K_M, one slot | 183/200 | 175/200 | 176/200 |
+| CUDA Q4_K_M, one vs four slots | 194/200 | 194/200 | 195/200 |
+| CUDA Q4_K_M, independent four-slot repeat | 197/200 | 193/200 | 193/200 |
+
+Q4_K_M T4 throughput rose from 4.66 to 6.74 items/s at four slots. Agreement fell below the addendum's 98% threshold for every score in the one-versus-four comparison. Use one slot for subsequent calibration and verify a fresh one-slot GPU repeat. At matched slot count, CPU-to-CUDA Q4_K_M accuracy changed by +0.5 points for constrained scoring, −2.5 for strict and −1.0 for lenient. The three F16 accuracies were unchanged. The Q4_K_M disagreement is a threat to transferring findings across backends. The confirmatory grid uses GPU data throughout.
+
+In the four-slot legacy T0 stop check, the cap count fell from 240/240 to 79/240. Strict and lenient predictions jointly matched in 239/240 pairs. This policy used an unguarded stop and one template. The v1.1 guarded multi-template check remains pending.
+
+The local tokenizer audit checked two MMLU pilot items on each of the four proposed templates per model. All 40 leading-BOS checks passed and none of the generations contained a residual thinking marker. The Qwen3 and SmolLM3 chat prompts rendered closed, empty thinking blocks. SmolLM2 uses its BOS token ID for turn delimiters, which may recur after the initial prefix. The audit distinguishes those occurrences from duplicated leading BOS.

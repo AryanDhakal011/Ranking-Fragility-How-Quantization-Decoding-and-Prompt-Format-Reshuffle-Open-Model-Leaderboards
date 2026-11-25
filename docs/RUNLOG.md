@@ -46,3 +46,8 @@
 - Verified local F16 and Q4_K_M sanity generation for SmolLM3 and Phi-4-mini at the pinned revisions. Started the remaining local precision conversions.
 - The Kaggle file listing confirmed that v3 saved the CUDA binaries and weights, even though direct requests for nested files returned 404. Submitted the private v1.1 calibration notebook with v3 output as a cache and a pinned rebuild fallback. Its disjoint T0 pilot is designed to provide matched F16 and Q4_K_M outcomes for all five candidates and three benchmarks.
 - Verified all 20 local GGUF checksums and sanity records and staged a 240-cell draft manifest in the ignored local staging directory. Implemented session blocking, a public registration gate, and a prospective paired guarded-stop check. The CPU smoke passed on both items and the local test suite passed 98 tests. Built both manuscript drafts with the v1.1 scope and author-review AI disclosure.
+
+## 2026-11-25
+
+- Retrieved both CUDA parity archives and verified eight offload logs and four matched T4 comparisons. The one-versus-four-slot comparison failed the 98% agreement threshold. Recorded the backend accuracy shifts and legacy stop outcomes in the calibration record. Both CPU T0 reserve baselines reached 200/200.
+- The first v1.1 five-model notebook exited in Papermill before running any cells because the notebook omitted its kernelspec. Added explicit Python 3 metadata, validated the notebook with nbformat, and submitted v2 as a private run. Added the two one-slot GPU T0 reserves and a fresh one-slot T4 repeat. The CLI reported v2 running.

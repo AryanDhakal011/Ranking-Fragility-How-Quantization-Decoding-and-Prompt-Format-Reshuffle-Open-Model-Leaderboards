@@ -25,7 +25,7 @@ grids, quality = read_grid(args.raw, manifest, plan, reviews)
 models_yaml = yaml.safe_load(Path("configs/models.yaml").read_text("utf-8"))
 registry = {m["id"]: m for m in models_yaml["candidates"] + models_yaml["substitutes"]}
 accuracy, ranks, variance, formats, curve, probes, pairs = [], [], [], [], [], [], []
-mc_results, noise, corrected_variance = [], [], []
+mc_results, noise, excess_flips, corrected_variance = [], [], [], []
 for benchmark, grid in grids.items():
     models, settings, contexts, correctness = assemble(benchmark, grid)
     reference = contexts.index(
@@ -98,8 +98,12 @@ for benchmark, grid in grids.items():
         curve.extend([benchmark, strategy, *row] for row in rows)
     if benchmark != "gsm8k":
         mc_results.append((contexts, reference, r))
-        half = split_half(correctness[reference], seed=plan["seed"])
+        half, excess = split_half(correctness, reference, seed=plan["seed"])
         noise.append((benchmark, np.mean(half), *bounds(half)))
+        for index in deployed:
+            excess_flips.append(
+                (benchmark, *contexts[index], np.mean(excess[:, index]), *bounds(excess[:, index]))
+            )
         templates = sorted({t for _, t in settings})
         quants = sorted({q for q, _ in settings if all((q, t) in settings for t in templates)})
         order = [
@@ -162,6 +166,9 @@ context_cols = ["benchmark", "quant", "template", "scoring"]
 tables = {
     "pooled_rank_metrics": pd.DataFrame(pooled),
     "noise_floor": pd.DataFrame(noise, columns=["benchmark", "mean_flip", "p025", "p975"]),
+    "split_half_excess_flips": pd.DataFrame(
+        excess_flips, columns=[*context_cols, "mean_excess_flip", "p025", "p975"]
+    ),
     "paper_metrics": pd.DataFrame(paper_metrics, columns=["metric", "value", "ci_lo", "ci_hi"]),
     "reversal_existence": pd.DataFrame([{"candidate_p": p_value}]),
     "format_trend": pd.DataFrame(format_trends(formats)),

@@ -30,3 +30,7 @@
 - Audit v3 row provenance and timing separately from device layer placement. The pinned server emits layer placement at trace verbosity, so the parity notebook enables trace logging and checks actual offload before treating its outputs as CUDA evidence. Rebuild the pinned runtime and compare regenerated checkpoint hashes against the CPU registry because the nested artifacts were unavailable through the v3 download endpoint.
 
 - Keep the paired H3 bootstrap interval as a measure of the sample operational contrast. Equal population reversal rates with unequal accuracy gaps produced substantial false rejection when the candidate centered bootstrap was interpreted as a population test. Evaluate the simultaneous direction bound on realistic grid sizes before selecting confirmatory inference.
+
+- Mark the H3a contrast exploratory under the tested procedures. On the three-benchmark, five-model grid, the bootstrap and simultaneous-direction candidates returned 1,000 and zero rejections, respectively, in 1,000 trials of the equal-rate offsetting null. Both lie outside the v1.1 acceptance band. Keep the 3-point threshold for interpreting the exploratory estimate and retain the separate H3b direction criterion.
+
+- Keep H2 exploratory under the tested procedures. The studentized contrast preserved the cross-item point estimator and exceeded 0.8 simulated power at 10% RRV, but the tested composite null boundary rejected 1.8% of the time. Its candidate results do not qualify for Holm.

@@ -132,15 +132,20 @@ def population_scoring_reversal_p(benchmarks):
     return float(thresholds[left])
 
 
-def split_half(correctness, *, seed, repetitions=1000):
-    models, n = correctness.shape
+def split_half(correctness, reference, *, seed, repetitions=1000):
+    """Compare reference-to-deployment flips and noise at matched half-sample sizes."""
+    _, models, n = correctness.shape
     left, right = np.triu_indices(models, k=1)
-    delta = correctness[left] - correctness[right]
+    delta = correctness[:, left] - correctness[:, right]
     rng = np.random.default_rng(seed)
-    rates = []
-    for _ in range(repetitions):
+    noise = np.empty(repetitions)
+    excess = np.empty((repetitions, len(correctness)))
+    for index in range(repetitions):
         first, second = np.array_split(rng.permutation(n), 2)
-        one = np.sign(delta[:, first].sum(axis=1))
-        two = np.sign(delta[:, second].sum(axis=1))
-        rates.append(np.mean(one * two == -1))
-    return rates
+        one = np.sign(delta[:, :, first].sum(axis=-1))
+        two = np.sign(delta[:, :, second].sum(axis=-1))
+        noise[index] = np.mean(one[reference] * two[reference] == -1)
+        forward = np.mean(one[reference] * two == -1, axis=-1)
+        backward = np.mean(two[reference] * one == -1, axis=-1)
+        excess[index] = (forward + backward) / 2 - noise[index]
+    return noise, excess

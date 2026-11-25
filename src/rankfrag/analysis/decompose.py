@@ -52,3 +52,29 @@ def cross_item_variance(values, weights):
     relevant = sum(ss for term, ss in adjusted.items() if "model" in term and len(term) > 1)
     remaining = sum(ss for term, ss in adjusted.items() if term != ("model",))
     return relevant, remaining
+
+
+def studentized_variance_contrast(values, margin=0.05):
+    """Estimate the contrast and U-statistic standard error for paired independent items."""
+    y = np.asarray(values, dtype=float)
+    if y.ndim != 5 or y.shape[0] < 4 or not 0 <= margin < 1:
+        raise ValueError("Use at least four item vectors and a margin in [0, 1).")
+    n, models = y.shape[:2]
+    values = y.reshape(n, models, -1)
+    condition = values.mean(axis=1, keepdims=True)
+    neutral = condition - condition.mean(axis=2, keepdims=True)
+    centered = values - condition
+    interaction = (centered - centered.mean(axis=2, keepdims=True)).reshape(n, -1)
+    neutral = neutral.reshape(n, -1)
+    kernel = (1 - margin) * (interaction @ interaction.T) - (
+        margin * models
+    ) * (neutral @ neutral.T)
+    np.fill_diagonal(kernel, 0)
+    total = kernel.sum()
+    squared = np.square(kernel).sum()
+    row_squared = np.square(kernel.sum(axis=1)).sum()
+    pairs = n * (n - 1)
+    overlap = (row_squared - squared) / (pairs * (n - 2))
+    disjoint = (total**2 - 4 * row_squared + 2 * squared) / (pairs * (n - 2) * (n - 3))
+    variance = (4 * (n - 2) * (overlap - disjoint) + 2 * (squared / pairs - disjoint)) / pairs
+    return float(total / pairs), float(np.sqrt(variance)) if variance > 0 else np.nan

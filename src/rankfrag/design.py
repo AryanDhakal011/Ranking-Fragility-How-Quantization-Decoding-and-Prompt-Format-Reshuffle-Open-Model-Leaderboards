@@ -27,6 +27,7 @@ FROZEN_PATHS = (
     "scripts/simulate_inference.py",
     "scripts/simulate_decisiveness.py",
     "scripts/simulate_scoring_v11.py",
+    "scripts/simulate_variance_v11.py",
     "requirements.lock",
 )
 
