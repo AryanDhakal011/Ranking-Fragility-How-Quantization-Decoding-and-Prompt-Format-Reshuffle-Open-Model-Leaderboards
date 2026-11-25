@@ -45,7 +45,7 @@ def verify_publication(commit, tag, repository, record_id):
         record = response.json()
         if not record.get("doi") or not record.get("created"):
             raise ValueError("Zenodo record must be publicly accessible with a registered DOI.")
-        response = client.get(f"{zenodo}/files/{ARCHIVE_NAME}/content")
+        response = client.get(f"{zenodo}/files/{ARCHIVE_NAME}/content", follow_redirects=True)
         response.raise_for_status()
         published = response.content
 

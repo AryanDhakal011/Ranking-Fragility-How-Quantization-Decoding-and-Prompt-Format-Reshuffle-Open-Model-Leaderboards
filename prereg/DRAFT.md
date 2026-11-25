@@ -14,7 +14,7 @@ The study asks how often decisive comparisons reverse under deployment, which in
 2. H2 (exploratory under the tested procedures). The lower interval bound for ranking-relevant variance exceeds five percent in at least two of the three multiple-choice benchmarks. The tested procedures have yet to meet the predeclared null calibration requirement.
 3. H3a (exploratory under the tested procedures). The matched strict-versus-constrained DPRR is higher by at least three percentage points, with positive interval support. Neither candidate met the null calibration requirement.
 4. H3b. At least four of five models have a positive Spearman format-failure trend as bit-width decreases.
-5. H4. Held-out AUROC gain versus the strongest reference-only baseline is at least 0.05 with positive interval support. Confirmatory status requires calibrated power of at least 0.80.
+5. H4 (exploratory pending qualifying validation). Held-out AUROC gain versus the strongest reference-only baseline is at least 0.05 with positive interval support. Confirmatory status requires calibrated power of at least 0.80.
 
 Estimate the expected number of decisive reference pairs per benchmark using aligned pilot outcomes and prospective core sample sizes. If any benchmark has fewer than four in expectation, evaluate a 90% interval and a probability-weighted reversal rate before selecting the primary definition. Report any-flip rate and the split-half reference noise floor as secondary measures. For the excess-flip diagnostic, compare reference and deployment on opposite halves, average the two half assignments, and subtract the reference-versus-reference flip rate on the same partition. Report split quantiles as resplit variability.
 

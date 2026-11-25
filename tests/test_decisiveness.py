@@ -30,3 +30,19 @@ def test_scoring_stress_uses_declared_population_contrasts_and_nested_parsers():
         y = harness["simulated_items"](probabilities[0], 60, np.random.default_rng(123))
         assert y.shape == (48, 5, 60)
         assert np.all(y[1::3] <= y[2::3])
+
+
+def test_reversal_stress_has_declared_population_rates(monkeypatch):
+    monkeypatch.syspath_prepend("scripts")
+    harness = runpy.run_path("scripts/simulate_reversal_v11.py")
+    for scenario, count in (("boundary", 0), ("sesoi", 72), ("double_sesoi", 141)):
+        p = harness["populations"](scenario)
+        assert harness["population_dprr"](p) == count / 1410
+
+
+def test_prediction_stress_preserves_the_three_benchmark_pair_panel():
+    harness = runpy.run_path("scripts/simulate_prediction_v11.py")
+    shuffled = harness["generate"](20261133, 0.7, True)
+    panel = {(row["benchmark"], row["pair"]) for row in shuffled}
+    assert len(panel) == 30
+    assert len(shuffled) == 30 * 45

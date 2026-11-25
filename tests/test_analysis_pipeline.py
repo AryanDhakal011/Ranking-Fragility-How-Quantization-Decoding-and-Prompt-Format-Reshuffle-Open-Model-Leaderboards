@@ -14,7 +14,7 @@ from rankfrag.server import LLAMA_COMMIT
 REPO = Path(__file__).resolve().parent.parent
 
 
-def test_analysis_entry_point_recovers_planted_reversal(tmp_path, monkeypatch):
+def test_analysis_entry_point_recovers_planted_reversal(tmp_path, monkeypatch, capsys):
     # Only the registration lookup is substituted. All rows pass through the real loader.
     model_yaml = (REPO / "configs/models.yaml").read_text(encoding="utf-8")
     models = yaml.safe_load(model_yaml)["candidates"][:2]
@@ -27,7 +27,9 @@ def test_analysis_entry_point_recovers_planted_reversal(tmp_path, monkeypatch):
     plan = {
         "benchmarks": {"mmlu": {"n": len(ids), "subset_sha256": design.file_sha256(subset)}},
         "slots": 1,
-        "t0_stop_at_blank_line": True,
+        "hardware_blocking": True,
+        "stop_rule": "none",
+        "mc_generation_cap": 64,
         "gpu_name": "synthetic",
         "bootstrap_replicates": 100,
         "seed": 20261122,
@@ -67,6 +69,8 @@ def test_analysis_entry_point_recovers_planted_reversal(tmp_path, monkeypatch):
                         "llamacpp_commit": LLAMA_COMMIT,
                         "backend": "cuda",
                         "gpu_name": "synthetic",
+                        "gpu_driver": "synthetic-driver",
+                        "session_id": "synthetic-session",
                         "slots": 1,
                         "arm": "greedy",
                         "seed": None,
@@ -77,7 +81,8 @@ def test_analysis_entry_point_recovers_planted_reversal(tmp_path, monkeypatch):
                         "strict_pred": "A" if correct else "B",
                         "lenient_pred": "A" if correct else "B",
                         "gen_text": "A" if correct else "B",
-                        "t0_stop_at_blank_line": True if template == "T0" else None,
+                        "stop_rule": "none",
+                        "mc_generation_cap": 64,
                         "truncated": False,
                     }
                 )
@@ -87,6 +92,18 @@ def test_analysis_entry_point_recovers_planted_reversal(tmp_path, monkeypatch):
         )
     monkeypatch.chdir(tmp_path)
     monkeypatch.setattr(design, "check_freeze", lambda: (plan, manifest))
+    monkeypatch.setattr(
+        sys, "argv", ["monitor_campaign.py", "--raw", str(raw), "--require-complete"]
+    )
+    runpy.run_path(str(REPO / "scripts/monitor_campaign.py"), run_name="__main__")
+    report = json.loads(capsys.readouterr().out)
+    assert report == {
+        "completed": 160,
+        "expected": 160,
+        "partial_blocks": 0,
+        "empty": 0,
+        "truncated": 0,
+    }
     output = tmp_path / "processed"
     monkeypatch.setattr(sys, "argv", ["run_analysis.py", "--raw", str(raw), "--out", str(output)])
     runpy.run_path(str(REPO / "scripts/run_analysis.py"), run_name="__main__")

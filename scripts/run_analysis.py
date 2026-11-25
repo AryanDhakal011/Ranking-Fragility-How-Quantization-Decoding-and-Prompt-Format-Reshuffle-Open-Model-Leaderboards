@@ -36,6 +36,7 @@ for benchmark, grid in grids.items():
         reference,
         replicates=plan["bootstrap_replicates"],
         seed=plan["seed"] + sorted(grids).index(benchmark),
+        interval=plan.get("decisiveness_interval", 0.95),
     )
     deployed = [i for i in range(len(contexts)) if i != reference]
     for i, (quant, template, scoring) in enumerate(contexts):

@@ -1,6 +1,6 @@
 # Research status
 
-Updated 2026-11-25, Nepal time. The latest account check reported 1.44 GPU hours used and 28.56 hours remaining of 30.00. Spend $0.
+Updated 2026-11-25, Nepal time. The latest account check reported 1.58 GPU hours used and 28.42 hours remaining of 30.00. Spend $0.
 
 | Gate | State | Evidence needed next |
 | --- | --- | --- |
@@ -23,6 +23,6 @@ Updated 2026-11-25, Nepal time. The latest account check reported 1.44 GPU hours
 
 ## Critical path
 
-The completed private parity notebook supplied eight full-offload logs. Four-slot Q4_K_M agreement with one slot fell below 98% for each scoring method. The corrected five-model calibration notebook v2 runs at one slot and adds the remaining T0 reserve and T4 repeat checks. H3a is exploratory because both candidate tests failed null calibration.
+The completed private parity notebook supplied eight full-offload logs. Four-slot Q4_K_M agreement with one slot fell below 98% for each scoring method. The corrected five-model calibration notebook v2 and the guarded-stop pilot are running privately at one slot. H2 and H3a are exploratory under the tested procedures because their candidates failed null calibration.
 
 The v1.1 confirmatory benchmarks are MMLU, ARC-Challenge and HellaSwag. GSM8K is exploratory. The confirmatory grid, hypothesis outcomes, public timestamp and submission remain pending.

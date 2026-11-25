@@ -95,6 +95,7 @@ plan = {
     "hardware_blocking": True,
     "stop_rule": design.get("stop_rule"),
     "mc_generation_cap": design.get("mc_generation_cap"),
+    "decisiveness_interval": design.get("decisiveness_interval"),
     "t0_stop_at_blank_line": t0_stop,
     "gpu_name": design["gpu_name"],
     "slots": design["slots"],

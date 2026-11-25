@@ -23,11 +23,14 @@ FROZEN_PATHS = (
     "src/rankfrag",
     "scripts/run_cells.py",
     "scripts/run_campaign_shard.py",
+    "scripts/monitor_campaign.py",
     "scripts/run_analysis.py",
     "scripts/simulate_inference.py",
     "scripts/simulate_decisiveness.py",
     "scripts/simulate_scoring_v11.py",
     "scripts/simulate_variance_v11.py",
+    "scripts/simulate_reversal_v11.py",
+    "scripts/simulate_prediction_v11.py",
     "requirements.lock",
 )
 
@@ -61,6 +64,8 @@ def check_freeze():
         manifest = list(csv.DictReader(rows))
     if not manifest or plan["manifest_sha256"] != file_sha256(MANIFEST):
         raise RuntimeError("Frozen manifest is empty or its hash differs.")
+    if plan.get("decisiveness_interval") not in {0.90, 0.95}:
+        raise RuntimeError("The interval must be selected from the preregistration feasibility check.")
     settings = yaml.safe_load(Path("configs/run_settings.yaml").read_text(encoding="utf-8"))
     if (
         settings["backend"] != "cuda"

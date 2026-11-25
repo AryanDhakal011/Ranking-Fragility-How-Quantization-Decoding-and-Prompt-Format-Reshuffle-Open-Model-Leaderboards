@@ -22,7 +22,7 @@ def bootstrap_sign_table(n, interval=0.95):
     return table
 
 
-def evaluate(correctness, reference, *, replicates=2000, seed=20261122):
+def evaluate(correctness, reference, *, replicates=2000, seed=20261122, interval=0.95):
     """Compute paired measures for a complete context × model × item binary tensor."""
     y = np.asarray(correctness, dtype=np.int16)
     if y.ndim != 3 or y.shape[1] < 2 or not y.shape[2] or not np.isin(y, [0, 1]).all():
@@ -36,7 +36,7 @@ def evaluate(correctness, reference, *, replicates=2000, seed=20261122):
     delta = y[:, i] - y[:, j]
     wins = np.einsum("ri,cpi->rcp", weights, delta > 0, optimize=True).astype(int)
     losses = np.einsum("ri,cpi->rcp", weights, delta < 0, optimize=True).astype(int)
-    decisive = bootstrap_sign_table(n)[wins, losses]
+    decisive = bootstrap_sign_table(n, interval)[wins, losses]
     reference_direction = decisive[:, reference : reference + 1]
     reversals = (decisive * reference_direction == -1).sum(axis=-1)
     denominator = np.broadcast_to((reference_direction != 0).sum(axis=-1), reversals.shape)

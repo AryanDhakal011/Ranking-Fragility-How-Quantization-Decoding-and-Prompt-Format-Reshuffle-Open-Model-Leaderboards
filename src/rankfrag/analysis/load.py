@@ -15,6 +15,48 @@ SCORING = {
 }
 
 
+def validate_grid_row(row, cell, plan, hardware_blocks, path):
+    model, quant, bench, template = (
+        cell[field] for field in ("model", "quant", "benchmark", "template")
+    )
+    item = row["item_id"]
+    key = key_for(model, quant, template, bench, item, "greedy", None)
+    expected = {
+        "key": key,
+        "model_id": model,
+        "quant": quant,
+        "benchmark": bench,
+        "template": template,
+        "arm": "greedy",
+        "seed": None,
+        "model_revision": cell["revision"],
+        "gguf_sha256": cell["gguf_sha256"],
+        "llamacpp_commit": LLAMA_COMMIT,
+        "backend": "cuda",
+        "slots": plan["slots"],
+        "t0_stop_at_blank_line": (
+            True if template == "T0" and plan.get("t0_stop_at_blank_line") else None
+        ),
+    }
+    if any(row.get(field) != value for field, value in expected.items()):
+        raise ValueError(f"Invalid key or provenance in {path}, item {item}")
+    if row.get("gpu_name") not in plan.get("gpu_names", [plan["gpu_name"]]):
+        raise ValueError(f"Unexpected GPU type in {path}, item {item}")
+    if plan.get("hardware_blocking"):
+        if (row.get("stop_rule"), row.get("mc_generation_cap")) != (
+            plan["stop_rule"],
+            plan["mc_generation_cap"],
+        ):
+            raise ValueError(f"Unexpected frozen stopping policy in {path}")
+        hardware = tuple(row.get(field) for field in ("gpu_name", "gpu_driver", "session_id"))
+        if not all(isinstance(value, str) and value.strip() for value in hardware):
+            raise ValueError(f"Missing hardware or session provenance in {path}")
+        block = model, bench, template
+        if hardware_blocks.setdefault(block, hardware) != hardware:
+            raise ValueError(f"Mixed GPU, driver, or session in quantization block {block}")
+    return item, key
+
+
 def read_grid(root, manifest, plan, quality_reviews=None):
     approvals = quality_reviews or {}
     root = Path(root)
@@ -34,40 +76,7 @@ def read_grid(root, manifest, plan, quality_reviews=None):
         with path.open(encoding="utf-8") as lines:
             for line in lines:
                 row = json.loads(line)
-                item = row["item_id"]
-                key = key_for(model, quant, template, bench, item, "greedy", None)
-                expected = {
-                    "key": key,
-                    "model_id": model,
-                    "quant": quant,
-                    "benchmark": bench,
-                    "template": template,
-                    "arm": "greedy",
-                    "seed": None,
-                    "model_revision": cell["revision"],
-                    "gguf_sha256": cell["gguf_sha256"],
-                    "llamacpp_commit": LLAMA_COMMIT,
-                    "backend": "cuda",
-                    "slots": plan["slots"],
-                    "t0_stop_at_blank_line": (
-                        True if template == "T0" and plan.get("t0_stop_at_blank_line") else None
-                    ),
-                }
-                if any(row.get(field) != value for field, value in expected.items()):
-                    raise ValueError(f"Invalid key or provenance in {path}, item {item}")
-                if row.get("gpu_name") not in plan.get("gpu_names", [plan["gpu_name"]]):
-                    raise ValueError(f"Unexpected GPU type in {path}, item {item}")
-                if plan.get("hardware_blocking"):
-                    if (row.get("stop_rule"), row.get("mc_generation_cap")) != (
-                        plan["stop_rule"], plan["mc_generation_cap"]
-                    ):
-                        raise ValueError(f"Unexpected frozen stopping policy in {path}")
-                    hardware = tuple(row.get(field) for field in ("gpu_name", "gpu_driver", "session_id"))
-                    if not all(isinstance(value, str) and value.strip() for value in hardware):
-                        raise ValueError(f"Missing hardware or session provenance in {path}")
-                    block = model, bench, template
-                    if hardware_blocks.setdefault(block, hardware) != hardware:
-                        raise ValueError(f"Mixed GPU, driver, or session in quantization block {block}")
+                item, key = validate_grid_row(row, cell, plan, hardware_blocks, path)
                 if key in seen:
                     raise ValueError(f"Duplicate row {key} in {path}")
                 seen.add(key)

@@ -35,8 +35,14 @@ At the discrete near-3-point alternative, the bootstrap's magnitude, interval an
 
 The 1,000-trial H2 extension reproduced the raw interval failure at zero interaction and at the 5% boundary. The corrected basic interval passed neither boundary trial and passed 0/1,000 at 10% RRV. A studentized U-statistic uses the same unbiased cross-item contrast with a standard error estimated from pair products with two, three, or four distinct items. In the three-benchmark intersection null with true RRV values of 25%, 5%, and 5%, the partial conjunction rejected 18/1,000. It rejected 911/1,000 with all three benchmarks at 10% RRV. The candidate falls below the 3–7% band at the tested boundary despite higher simulated power. Keep H2 exploratory under the procedures tested so far.
 
+The H1 v1.1 synthetic boundary has ordered reference accuracies and tied deployment accuracies, except for the matched reference setting. The conservative reversal-existence p-value rejected 11/1,000 trials at 0.05. Adding the operational DPRR magnitude and paired interval gates left 2/1,000. The nominal test fell below the required calibration band in this scenario. The final H1 decision requires the pilot-fitted decisiveness check and a valid test for the selected definition.
+
+The H4 screen shuffles model vertices within each held-out benchmark, retaining the overlapping pair graph in each synthetic panel. The two signal scenarios share context-level and model-level latent effects. The share of point gains of at least 0.05 bounds success for a rule that also requires an interval and multiplicity correction, within each simulated scenario. It does not establish H4 type I error or qualifying power.
+
 ```powershell
 .venv/Scripts/python.exe scripts/simulate_scoring_v11.py --scenario offsetting --trials 1000
+.venv/Scripts/python.exe scripts/simulate_reversal_v11.py --scenario boundary
+.venv/Scripts/python.exe scripts/simulate_prediction_v11.py --scenario shuffled
 .venv/Scripts/python.exe scripts/simulate_inference.py --h2-only --tier1-h2 --items 300 --trials 1000 --seed 20261128
 ```
 
