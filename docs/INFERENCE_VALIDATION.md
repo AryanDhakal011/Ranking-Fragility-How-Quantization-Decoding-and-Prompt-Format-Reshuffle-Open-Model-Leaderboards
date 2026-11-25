@@ -1,5 +1,17 @@
 # Synthetic inference checks
 
+## v1.2 final repair and study mode
+
+The paired scoring-label permutation was ineligible for the intended null. The offsetting scenario gives equal population reversal rates and nonexchangeable scoring arms because the magnitudes of their pair gaps differ. A label permutation would erase that difference along with any scoring signal.
+
+The final attempt used BCa intervals on the original, matched strict-minus-constrained DPRR. It resampled whole paired item vectors within each benchmark, recomputed reference decisiveness with the shared reference, pooled over the three benchmarks, and estimated acceleration using a delete-one-item jackknife stratified by benchmark. On the full 5-model design with planned item counts of 400, 300, and 300, 1,000 offsetting-null simulations used 399 resamples and seed 20261134. BCa rejected 969/1,000 at its one-sided 0.05 threshold. The same 969 passed the 3-point magnitude rule. The remaining 31 bounds were undefined. Among finite bounds, 969/969 rejected. This fails the 3–7% acceptance band even if undefined trials are counted as non-rejections. Power simulations cannot qualify a test that has already failed the null gate.
+
+The repair time-box is closed. Use the v1.2 preregistered estimation design. None of the tested procedures qualifies for a confirmatory claim or Holm testing. Retain DPRR as a descriptive estimate, with its primary or secondary role selected from the aligned pilot. Weighted reversal, rank agreement, regret and top-choice agreement are already implemented. Explain the limited interpretation of intervals for discontinuous ranking statistics near ties.
+
+```powershell
+.venv/Scripts/python.exe scripts/simulate_bca_v12.py --scenario offsetting
+```
+
 Run from the repository root with the project environment.
 
 ```powershell

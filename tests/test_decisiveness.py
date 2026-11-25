@@ -2,7 +2,7 @@ import runpy
 
 import numpy as np
 
-from rankfrag.analysis.metrics import bootstrap_sign_table
+from rankfrag.analysis.metrics import bootstrap_sign_table, posterior_weighted_reversals
 
 
 def test_relaxing_interval_keeps_decisive_pairs():
@@ -46,3 +46,25 @@ def test_prediction_stress_preserves_the_three_benchmark_pair_panel():
     panel = {(row["benchmark"], row["pair"]) for row in shuffled}
     assert len(panel) == 30
     assert len(shuffled) == 30 * 45
+
+
+def test_weighted_reversals_exclude_unordered_reference_pairs():
+    wins = np.array([[[2, 10, 1], [0, 0, 3]]])
+    losses = np.array([[[2, 0, 2], [4, 11, 1]]])
+    result = posterior_weighted_reversals(wins, losses, 0)
+    assert result.tolist() == [[0.0, 1.0]]
+
+
+def test_bca_delete_one_agrees_with_full_recomputation(monkeypatch):
+    monkeypatch.syspath_prepend("scripts")
+    harness = runpy.run_path("scripts/simulate_bca_v12.py")
+    generated = runpy.run_path("scripts/simulate_scoring_v11.py")
+    y = generated["simulated_items"](
+        generated["populations"]("offsetting")[0], 24, np.random.default_rng(202)
+    )
+    before = harness["evaluate"](y, 0, replicates=1)
+    deletion = harness["delete_one"](y, before)
+    for index in (0, 7, 16):
+        after = harness["evaluate"](np.delete(y, index, axis=-1), 0, replicates=1)
+        numerator, denominator = harness["reversal_counts"](after["pair_direction"][:1])
+        assert (deletion[0][index], deletion[1][index]) == (numerator[0], denominator[0])

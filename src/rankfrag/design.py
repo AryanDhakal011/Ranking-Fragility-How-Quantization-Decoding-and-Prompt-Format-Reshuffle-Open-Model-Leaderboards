@@ -25,13 +25,22 @@ FROZEN_PATHS = (
     "scripts/run_campaign_shard.py",
     "scripts/monitor_campaign.py",
     "scripts/run_analysis.py",
+    "scripts/build_ggufs.py",
     "scripts/simulate_inference.py",
     "scripts/simulate_decisiveness.py",
     "scripts/simulate_scoring_v11.py",
     "scripts/simulate_variance_v11.py",
     "scripts/simulate_reversal_v11.py",
     "scripts/simulate_prediction_v11.py",
+    "scripts/simulate_bca_v12.py",
+    "scripts/stage_registration_v12.py",
+    "scripts/export_release.py",
     "requirements.lock",
+    "requirements-conversion.lock",
+    "kaggle/build_llama.sh",
+    "kaggle/core_worker.py",
+    "kaggle/stage_core_notebook.py",
+    "kaggle/restore_cuda_runtime.py",
 )
 
 
@@ -64,13 +73,17 @@ def check_freeze():
         manifest = list(csv.DictReader(rows))
     if not manifest or plan["manifest_sha256"] != file_sha256(MANIFEST):
         raise RuntimeError("Frozen manifest is empty or its hash differs.")
-    if plan.get("decisiveness_interval") not in {0.90, 0.95}:
-        raise RuntimeError("The interval must be selected from the preregistration feasibility check.")
+    if plan.get("decisiveness_interval") != 0.95:
+        raise RuntimeError("The v1.2 design uses 95% decisiveness intervals.")
+    if plan.get("study_mode") not in {"estimation", "confirmatory"} or not plan.get(
+        "primary_rank_estimands"
+    ):
+        raise RuntimeError("The preregistration must declare its study mode and primary estimands.")
     settings = yaml.safe_load(Path("configs/run_settings.yaml").read_text(encoding="utf-8"))
     if (
         settings["backend"] != "cuda"
-        or not isinstance(settings["slots"], int)
-        or settings["slots"] < 1
+        or type(settings["slots"]) is not int
+        or settings["slots"] != 1
         or not settings["gpu_name"]
         or settings["stop_rule"] not in {"none", "guarded_blank_line"}
         or not isinstance(settings["mc_generation_cap"], int)

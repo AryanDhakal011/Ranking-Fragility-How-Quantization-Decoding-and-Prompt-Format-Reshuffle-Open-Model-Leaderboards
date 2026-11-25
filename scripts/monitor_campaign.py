@@ -1,6 +1,7 @@
 import argparse
 import json
 from collections import defaultdict
+from datetime import datetime
 from pathlib import Path
 
 from rankfrag.analysis.load import validate_grid_row
@@ -19,7 +20,8 @@ def main():
         )
         for benchmark, spec in plan["benchmarks"].items()
     }
-    completed = empty = capped = expected_count = 0
+    completed = empty = capped = parse_failures = expected_count = 0
+    timing = {}
     block_hardware = {}
     block_counts = defaultdict(list)
     registered = set()
@@ -43,6 +45,13 @@ def main():
                     observed.add(item)
                     empty += not row["gen_text"].strip()
                     capped += bool(row["truncated"])
+                    parse_failures += row["strict_pred"] is None
+                    if "timestamp" in row:
+                        finish = datetime.fromisoformat(row["timestamp"]).timestamp()
+                        start = finish - row["latency_ms"] / 1000
+                        name = row["session_id"]
+                        first, last, count = timing.get(name, (start, finish, 0))
+                        timing[name] = min(start, first), max(finish, last), count + 1
         completed += len(observed)
         block_counts[model, benchmark, template].append((len(observed), len(ids)))
 
@@ -61,6 +70,12 @@ def main():
                 "partial_blocks": partial,
                 "empty": empty,
                 "truncated": capped,
+                "strict_parse_failures": parse_failures,
+                "wall_items_per_second_by_session": {
+                    session: count / (last - first)
+                    for session, (first, last, count) in sorted(timing.items())
+                    if last > first
+                },
             }
         ),
         flush=True,

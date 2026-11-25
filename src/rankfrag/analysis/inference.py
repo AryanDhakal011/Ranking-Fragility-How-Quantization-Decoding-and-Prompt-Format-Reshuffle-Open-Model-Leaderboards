@@ -1,7 +1,9 @@
 import math
 
 import numpy as np
-from scipy.stats import spearmanr
+from scipy.stats import rankdata, spearmanr
+
+from .metrics import bounds
 
 BIT_ORDER = ("F16", "Q8_0", "Q5_K_M", "Q4_K_M", "Q3_K_M")
 
@@ -38,7 +40,7 @@ def partial_conjunction(p_values, minimum):
     return min(1.0, (len(ordered) - minimum + 1) * ordered[minimum - 1])
 
 
-def format_trends(formats):
+def format_trends(formats, bootstrap_failures=None):
     """Compare strict rejection rates using the same MC benchmark/template mix per quant."""
     observed = {}
     for benchmark, model, quant, template, n, invalid, *_rest in formats:
@@ -57,12 +59,35 @@ def format_trends(formats):
         rho = np.nan
         if len(levels) >= 3 and shared and max(rates) > min(rates):
             rho = spearmanr(range(len(levels)), rates).statistic
-        rows.append(
-            {
-                "model": model,
-                "rho": rho,
-                "quant_levels": len(levels),
-                "matched_templates_benchmarks": len(shared),
-            }
-        )
+        entry = {
+            "model": model,
+            "rho": rho,
+            "quant_levels": len(levels),
+            "matched_templates_benchmarks": len(shared),
+        }
+        if bootstrap_failures is not None:
+            interval = (np.nan, np.nan)
+            valid_replicates = 0
+            if len(levels) >= 3 and shared:
+                counts = np.column_stack(
+                    [
+                        sum(
+                            bootstrap_failures[benchmark, model, quant, template]
+                            for benchmark, template in sorted(shared)
+                        )
+                        for quant in levels
+                    ]
+                )
+                ranks = rankdata(counts, axis=1)
+                ranks -= ranks.mean(axis=1, keepdims=True)
+                order = np.arange(len(levels), dtype=float)
+                order -= order.mean()
+                scale = np.linalg.norm(ranks, axis=1) * np.linalg.norm(order)
+                rho_draws = np.divide(
+                    ranks @ order, scale, out=np.full_like(scale, np.nan), where=scale > 0
+                )
+                interval = bounds(rho_draws)
+                valid_replicates = int(np.isfinite(rho_draws).sum())
+            entry.update(ci_lo=interval[0], ci_hi=interval[1], valid_replicates=valid_replicates)
+        rows.append(entry)
     return rows

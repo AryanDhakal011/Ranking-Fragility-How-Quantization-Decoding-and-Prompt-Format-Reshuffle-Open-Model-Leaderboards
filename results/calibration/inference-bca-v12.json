@@ -1,0 +1,1 @@
+{"scenario": "offsetting", "trials": 1000, "seed": 20261134, "replicates": 399, "valid": 969, "one_sided_rejections": 969, "joint_rejections": 969, "item_counts": [400, 300, 300]}

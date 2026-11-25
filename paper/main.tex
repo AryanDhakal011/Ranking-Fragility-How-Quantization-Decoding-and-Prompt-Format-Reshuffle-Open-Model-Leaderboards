@@ -24,9 +24,10 @@ deployment condition. We also measure the accuracy cost of choosing the
 reference winner, decompose model-by-condition variation, and distinguish
 format rejection from errors on accepted answers. A held-out benchmark
 analysis is designed to test whether a small number of deployment probes
-improves reversal prediction over the reference margin alone. This protocol
-draft precedes the confirmatory run. Calibration and empirical results are
-pending.
+improves reversal prediction over the reference margin alone. We use a
+preregistered estimation design to report effect sizes and uncertainty
+for this model roster. This protocol draft precedes the main campaign.
+Calibration and empirical results are pending.
 \end{abstract}
 
 \section{Introduction}
@@ -137,11 +138,35 @@ small configuration samples with the average-accuracy ranking over the
 observed configurations.
 
 \section{Results}
-\textbf{Protocol draft.} The confirmatory campaign is pending. Headline
-reversal rate \dprrHeadline{}, paired answer-scoring contrast
-\scoringContrast{}, and predictor discrimination gain \predictorGain{}.
-The analysis will report whether each registered effect threshold was
-supported, with denominators and uncertainty.
+\textbf{Protocol draft.} The main campaign is pending.
+The headline condition's decisive-pair reversal rate is \dprrHeadline{},
+with a posterior-weighted reversal rate of \weightedHeadline{},
+Kendall's \(\tau_b\) of \tauHeadline{}, accuracy regret of
+\regretHeadline{}, and top-choice agreement of \topHeadline{}.
+The paired answer-scoring contrast is \scoringContrast{} and the
+held-out predictor's discrimination gain is \predictorGain{}.
+We report benchmark-specific denominators and uncertainty alongside
+the pooled summaries.
+
+\IfFileExists{generated/headline.pdf}{
+\begin{figure*}[t]
+  \centering
+  \includegraphics[width=\textwidth]{generated/headline.pdf}
+  \caption{Headline deployment estimates by benchmark. Lines show paired item-resampling intervals.}
+  \label{fig:headline}
+\end{figure*}
+}{}
+
+\subsection{Execution noise}
+On the held-out 4-bit CPU--GPU diagnostic, item-level prediction
+agreement ranged from \cpuGpuMinAgreement{} to \cpuGpuMaxAgreement{}
+across scoring rules. GPU minus CPU accuracy differed by
+\cpuGpuConstrainedDelta{}, \cpuGpuStrictDelta{}, and
+\cpuGpuLenientDelta{} percentage points under constrained, strict,
+and lenient scoring, respectively. The independent one-slot GPU repeat
+had agreement from \oneSlotMinAgreement{} to \oneSlotMaxAgreement{}.
+We report these measurements alongside quantization effects and
+describe conclusions conditional on the registered GPU setup.
 
 \section{Limitations}
 The selected subsets, small instruction-tuned checkpoints, English-language
@@ -158,9 +183,9 @@ limits what the study can say about robustness and prediction.
 
 \section{Responsible research}
 The study uses existing public benchmark items and open-weight checkpoints.
-The release plan retains item IDs and eligible derived data. Model outputs
-will be screened for reproduced benchmark text before public distribution.
-Training data and model weights are outside the release. The compute record,
+The release plan retains item IDs, parsed outputs and the fields needed to
+reproduce the estimates. We keep free-form generations private because they
+can reproduce benchmark text. The compute record,
 author disclosure and release terms will be finalized before submission.
 
 \paragraph{Draft AI-assistance disclosure for author review.}

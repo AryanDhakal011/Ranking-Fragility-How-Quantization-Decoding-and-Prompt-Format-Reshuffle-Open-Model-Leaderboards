@@ -1,6 +1,6 @@
 # Calibration draft. Nulls are unresolved and prohibit confirmatory execution.
 backend: cuda
-slots: null
-gpu_name: null
+slots: 1
+gpu_name: Tesla T4
 stop_rule: null
 mc_generation_cap: null

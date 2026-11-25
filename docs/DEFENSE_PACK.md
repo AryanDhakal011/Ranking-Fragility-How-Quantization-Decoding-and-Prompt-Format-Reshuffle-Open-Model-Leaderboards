@@ -4,6 +4,8 @@
 
 Leaderboards compare language models under a standardized evaluation configuration. Laptops often run quantized copies of the same models with different prompts and response parsing. This project asks whether a clearly better benchmark model can become clearly worse after those deployment choices change. It evaluates the same items in all configurations so that differences are paired. A reversal counts only when the models are distinguishable in both settings and the direction changes. The study also measures the accuracy gap incurred by selecting the reference winner, tests how different scoring procedures affect apparent reversals, and explores whether a few deployment evaluations can flag comparisons that need more testing.
 
+The paper is a preregistered estimation study of five specific models. The final scoring repair failed its synthetic calibration, so the analysis reports effect sizes, denominators and uncertainty. The primary estimand depends on the predeclared pilot feasibility rule. If decisiveness is too sparse, explain the posterior-weighted reversal rate and why rank agreement and regret still address deployment decisions. Keep observed execution noise and model-roster scope visible when presenting the results.
+
 ## Questions to practice
 
 1. **Why compare ranks?** Deployment requires a choice among models. A uniform accuracy change can leave that choice intact.
@@ -37,7 +39,7 @@ Leaderboards compare language models under a standardized evaluation configurati
 - Start with the decision to pick one small model and use a quantized copy.
 - Show the crossed design and identify the reference and headline deployment settings.
 - Explain rank comparisons using one hypothetical pair and two paired intervals.
-- Present the rank-slope figure and observed DPRR after data and uncertainty are finalized.
+- Present the headline estimates and uncertainty by benchmark after the main grid passes integrity checks.
 - Show what the parser comparison and probe results can support, and close with the measured scope.
 
 The author should document their own contributions after reviewing the work. This draft reflects AI assistance with literature discovery, implementation, validation and writing. Claim, contribution and presentation details require author review and empirical results.

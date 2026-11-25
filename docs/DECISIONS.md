@@ -1,5 +1,11 @@
 # Research decisions
 
+## Finish-line handoff v1.2
+
+- Fix CUDA and one slot across the main grid. Use the 1,440 matched stop pairs to select the 64-token guarded or no-stop policy. Preserve T4 as the calibrated GPU and run each model/template/benchmark block in one session across all four precisions.
+- Keep DPRR primary as a descriptive estimate only if every benchmark expects at least four decisive reference pairs. Otherwise make the posterior-weighted reversal rate, Kendall agreement, regret and top-choice agreement primary, with DPRR secondary. Keep matched split-half excess flips in either case.
+- Freeze as an estimation study after Gate 1. Paired scoring-label permutations test a stronger null than intended. The final paired BCa candidate rejected 969 of 1,000 equal-reversal null trials and produced 31 undefined bounds. End inference repair without confirmatory tests.
+
 ## 2026-11-22
 
 - Start a separate Git repository in the empty Ranking Fragility Research folder. The PMForge workspace serves a different project.

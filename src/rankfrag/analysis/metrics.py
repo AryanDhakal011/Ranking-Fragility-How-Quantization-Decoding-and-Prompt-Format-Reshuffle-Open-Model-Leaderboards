@@ -2,6 +2,7 @@ from functools import lru_cache
 from itertools import combinations
 
 import numpy as np
+from scipy.special import betaincc
 from scipy.stats import binom
 
 
@@ -54,6 +55,7 @@ def evaluate(correctness, reference, *, replicates=2000, seed=20261122, interval
     # Kendall tau-b from all pair signs. A zero denominator signals a constant ranking.
     signs = np.sign(wins - losses)
     ref_signs = signs[:, reference : reference + 1]
+    weighted = posterior_weighted_reversals(wins, losses, reference)
     tau_denominator = np.sqrt((signs != 0).sum(axis=-1) * (ref_signs != 0).sum(axis=-1))
     tau = np.divide(
         (signs * ref_signs).sum(axis=-1),
@@ -67,6 +69,7 @@ def evaluate(correctness, reference, *, replicates=2000, seed=20261122, interval
         "numerator": reversals,
         "denominator": denominator,
         "any_flip": flips,
+        "weighted_reversal": weighted,
         "tau": tau,
         "regret": best - selected,
         "top1": (best == selected),
@@ -75,6 +78,25 @@ def evaluate(correctness, reference, *, replicates=2000, seed=20261122, interval
         "losses": losses,
         "bootstrap_weights": weights,
     }
+
+
+def posterior_weighted_reversals(wins, losses, reference):
+    """Weight reversals of the observed reference order by its posterior sign probability."""
+    ref_wins = wins[:, reference : reference + 1]
+    ref_losses = losses[:, reference : reference + 1]
+    direction = np.sign(ref_wins - ref_losses)
+    deployed = np.sign(wins - losses)
+    # Jeffreys prior on the conditional odds among discordant reference items.
+    confidence = betaincc(
+        np.maximum(ref_wins, ref_losses) + 0.5, np.minimum(ref_wins, ref_losses) + 0.5, 0.5
+    )
+    # A tied reference has no chosen order and contributes no weight.
+    weights = np.where(direction != 0, confidence, 0.0)
+    numerator = (weights * (direction * deployed == -1)).sum(axis=-1)
+    denominator = weights.sum(axis=-1)
+    return np.divide(
+        numerator, denominator, out=np.full_like(numerator, np.nan), where=denominator > 0
+    )
 
 
 def bounds(values):

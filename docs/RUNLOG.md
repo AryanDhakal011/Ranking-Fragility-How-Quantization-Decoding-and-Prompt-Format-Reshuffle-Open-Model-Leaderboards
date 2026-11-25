@@ -53,3 +53,9 @@
 - The first v1.1 five-model notebook exited in Papermill before running any cells because the notebook omitted its kernelspec. Added explicit Python 3 metadata, validated the notebook with nbformat, and submitted v2 as a private run. Added the two one-slot GPU T0 reserves and a fresh one-slot T4 repeat. The CLI reported v2 running.
 - Submitted a separate private guarded-stop pilot using one slot, a 64-token cap in both arms and six disjoint pilot items per cell. It tests all 240 planned cells and yields 1,440 matched stop pairs. Re-downloaded the new private source bundle and verified its checksum against the uploaded copy. Both Kaggle jobs reported running.
 - Added a matched split-half excess-flip diagnostic and a post-session monitor that validates registration, item coverage and hardware provenance. The monitor prints only completion, empty-output and truncation numbers.
+
+## Finish-line handoff v1.2
+
+- Set one-slot CUDA in the draft settings. Built a combined audit for the two private jobs and started a local watcher to retrieve and validate their outputs through the Kaggle CLI. The audit estimates inference cost from measured largest-F16 and smallest-Q3 timing cells, with the 25% reserve.
+- Rejected scoring-label swaps for the nonexchangeable equal-reversal null. Ran the last paired BCa repair on 1,000 full-grid null simulations. It rejected 969, with 31 undefined intervals. Closed inference repair and designated the study as estimation.
+- Implemented the posterior-weighted fallback, gated protocol staging, private campaign worker, paper result macros, and a parsed-output release exporter. The core grid remains locked until the public GitHub and Zenodo receipt matches the tagged protocol.

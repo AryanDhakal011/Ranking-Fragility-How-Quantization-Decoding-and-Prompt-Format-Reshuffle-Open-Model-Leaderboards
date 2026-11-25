@@ -57,6 +57,14 @@ def validate_grid_row(row, cell, plan, hardware_blocks, path):
     return item, key
 
 
+def generation_empty(row):
+    if "gen_text" in row:
+        return not row["gen_text"].strip()
+    if type(row.get("generated_empty")) is bool:
+        return row["generated_empty"]
+    raise ValueError("Missing generation text or validated empty-output flag.")
+
+
 def read_grid(root, manifest, plan, quality_reviews=None):
     approvals = quality_reviews or {}
     root = Path(root)
@@ -84,7 +92,7 @@ def read_grid(root, manifest, plan, quality_reviews=None):
         if set(ids) != rows.keys():
             raise ValueError(f"Incomplete or unexpected item IDs in {path}")
         order = [rows[item] for item in ids]
-        empty = np.mean([not row["gen_text"].strip() for row in order])
+        empty = np.mean([generation_empty(row) for row in order])
         truncated = np.mean([row["truncated"] for row in order])
         if max(empty, truncated) > 0.2:
             approval = approvals.get(path.relative_to(root).as_posix(), {})

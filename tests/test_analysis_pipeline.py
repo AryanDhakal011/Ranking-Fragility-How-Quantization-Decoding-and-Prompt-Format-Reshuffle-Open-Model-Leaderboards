@@ -103,6 +103,8 @@ def test_analysis_entry_point_recovers_planted_reversal(tmp_path, monkeypatch, c
         "partial_blocks": 0,
         "empty": 0,
         "truncated": 0,
+        "strict_parse_failures": 0,
+        "wall_items_per_second_by_session": {},
     }
     output = tmp_path / "processed"
     monkeypatch.setattr(sys, "argv", ["run_analysis.py", "--raw", str(raw), "--out", str(output)])
@@ -113,3 +115,20 @@ def test_analysis_entry_point_recovers_planted_reversal(tmp_path, monkeypatch, c
     variance = pd.read_parquet(output / "ranking_variance_inference.parquet").iloc[0]
     assert variance["contrast"] > 0
     assert variance["corrected_share"] > 0.95
+    release = tmp_path / "release"
+    monkeypatch.setattr(
+        sys, "argv", ["export_release.py", "--raw", str(raw), "--out", str(release)]
+    )
+    runpy.run_path(str(REPO / "scripts/export_release.py"), run_name="__main__")
+    first = next((release / "parsed-results").rglob("*.jsonl"))
+    record = json.loads(first.read_text(encoding="utf-8").splitlines()[0])
+    assert "gen_text" not in record and record["generated_empty"] is False
+    public = tmp_path / "reproduced"
+    monkeypatch.setattr(
+        sys,
+        "argv",
+        ["run_analysis.py", "--raw", str(release / "parsed-results"), "--out", str(public)],
+    )
+    runpy.run_path(str(REPO / "scripts/run_analysis.py"), run_name="__main__")
+    reproduced = pd.read_parquet(public / "paper_metrics.parquet").set_index("metric")
+    pd.testing.assert_frame_equal(points, reproduced)

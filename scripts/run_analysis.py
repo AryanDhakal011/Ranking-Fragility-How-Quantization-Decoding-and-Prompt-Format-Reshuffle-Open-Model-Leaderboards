@@ -11,7 +11,7 @@ from rankfrag.analysis.inference import centered_bootstrap_p, format_trends
 from rankfrag.analysis.load import assemble, read_grid
 from rankfrag.analysis.metrics import bounds, budget_curve, evaluate
 from rankfrag.analysis.predictor import evaluate_predictor, predictor_rows
-from rankfrag.analysis.summary import global_reversal_p, pooled_rates, split_half
+from rankfrag.analysis.summary import HEADLINE, global_reversal_p, pooled_rates, split_half
 from rankfrag.design import check_freeze
 
 parser = argparse.ArgumentParser(description="Analyze complete, registered greedy result shards.")
@@ -25,7 +25,8 @@ grids, quality = read_grid(args.raw, manifest, plan, reviews)
 models_yaml = yaml.safe_load(Path("configs/models.yaml").read_text("utf-8"))
 registry = {m["id"]: m for m in models_yaml["candidates"] + models_yaml["substitutes"]}
 accuracy, ranks, variance, formats, curve, probes, pairs = [], [], [], [], [], [], []
-mc_results, noise, excess_flips, corrected_variance = [], [], [], []
+mc_results, noise, excess_flips, corrected_variance, prediction_panels = [], [], [], [], []
+format_bootstrap = {}
 for benchmark, grid in grids.items():
     models, settings, contexts, correctness = assemble(benchmark, grid)
     reference = contexts.index(
@@ -45,7 +46,7 @@ for benchmark, grid in grids.items():
             values = r["accuracy"][:, i, j]
             accuracy.append([*common, model, correctness.shape[-1], values[0], *bounds(values[1:])])
         if i != reference:
-            for metric in ("dprr", "any_flip", "tau", "regret", "top1"):
+            for metric in ("dprr", "weighted_reversal", "any_flip", "tau", "regret", "top1"):
                 values = r[metric][:, i].astype(float)
                 ranks.append(
                     [
@@ -53,8 +54,8 @@ for benchmark, grid in grids.items():
                         metric,
                         values[0],
                         *bounds(values[1:]),
-                        r["numerator"][0, i],
-                        r["denominator"][0, i],
+                        r["numerator"][0, i] if metric == "dprr" else None,
+                        r["denominator"][0, i] if metric == "dprr" else None,
                         int(np.isfinite(values[1:]).sum()),
                     ]
                 )
@@ -81,6 +82,8 @@ for benchmark, grid in grids.items():
                 pair += 1
     for (model, quant, template), rows in grid.items():
         invalid = [row for row in rows if row["strict_pred"] is None]
+        failures = np.asarray([row["strict_pred"] is None for row in rows])
+        format_bootstrap[benchmark, model, quant, template] = r["bootstrap_weights"][1:] @ failures
         formats.append(
             [
                 benchmark,
@@ -152,7 +155,9 @@ for benchmark, grid in grids.items():
                 "candidate_p": centered_bootstrap_p(contrast[0], contrast[1:], 0.0),
             }
         )
-        probes.extend(predictor_rows(benchmark, models, contexts, reference, r, registry))
+        panel = (benchmark, models, contexts, reference, r, registry)
+        probes.extend(predictor_rows(*panel))
+        prediction_panels.append(panel)
 
 pooled = pooled_rates(mc_results)
 distributions = {row["scope"]: row.pop("distribution") for row in pooled}
@@ -162,6 +167,41 @@ paper_metrics = [
     ("headline_dprr", distributions["headline"][0], *bounds(distributions["headline"][1:])),
     ("strict_minus_constrained_dprr", strict[0], *bounds(strict[1:])),
 ]
+for metric in ("weighted_reversal", "tau", "regret", "top1"):
+    groups = [
+        result[metric][:, contexts.index(HEADLINE)]
+        for contexts, _, result in mc_results
+        if HEADLINE in contexts
+    ]
+    if groups:
+        weighted = np.mean(groups, axis=0)
+        paper_metrics.append((f"headline_{metric}", weighted[0], *bounds(weighted[1:])))
+
+prediction_scores = evaluate_predictor(probes)
+
+
+def prediction_gain(rows):
+    by_method = {}
+    for row in rows:
+        by_method.setdefault(row["model"], []).append(row["auroc"])
+    if not by_method or any(
+        len(values) != 3 or not np.isfinite(values).all() for values in by_method.values()
+    ):
+        return np.nan
+    return np.mean(by_method.pop("probe")) - max(np.mean(values) for values in by_method.values())
+
+
+gain = prediction_gain(prediction_scores)
+gain_draws = []
+if np.isfinite(gain):
+    for replicate in range(1, min(399, plan["bootstrap_replicates"]) + 1):
+        rows = [
+            row
+            for panel in prediction_panels
+            for row in predictor_rows(*panel, replicate=replicate)
+        ]
+        gain_draws.append(prediction_gain(evaluate_predictor(rows)))
+paper_metrics.append(("heldout_auroc_gain", gain, *bounds(gain_draws)))
 args.out.mkdir(parents=True, exist_ok=True)
 context_cols = ["benchmark", "quant", "template", "scoring"]
 tables = {
@@ -172,7 +212,7 @@ tables = {
     ),
     "paper_metrics": pd.DataFrame(paper_metrics, columns=["metric", "value", "ci_lo", "ci_hi"]),
     "reversal_existence": pd.DataFrame([{"candidate_p": p_value}]),
-    "format_trend": pd.DataFrame(format_trends(formats)),
+    "format_trend": pd.DataFrame(format_trends(formats, format_bootstrap)),
     "ranking_variance_inference": pd.DataFrame(corrected_variance),
     "accuracy_cells": pd.DataFrame(
         accuracy, columns=[*context_cols, "model", "n_items", "acc", "ci_lo", "ci_hi"]
@@ -226,7 +266,7 @@ tables = {
         curve,
         columns=["benchmark", "strategy", "k", "tau_p10", "tau_median", "tau_p90", "valid_repeats"],
     ),
-    "predictor_eval": pd.DataFrame(evaluate_predictor(probes)),
+    "predictor_eval": pd.DataFrame(prediction_scores),
 }
 for name, table in tables.items():
     table.to_parquet(args.out / f"{name}.parquet", index=False)
