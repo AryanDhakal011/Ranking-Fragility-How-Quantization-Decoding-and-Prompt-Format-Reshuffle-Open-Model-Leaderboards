@@ -70,3 +70,12 @@ The manifest identifies every cell, model revision and GGUF SHA-256. The artifac
 GitHub repository: https://github.com/AryanDhakal011/Ranking-Fragility-How-Quantization-Decoding-and-Prompt-Format-Reshuffle-Open-Model-Leaderboards
 Zenodo archive: GitHub-integrated archive of the prereg-v1 release. The version-specific DOI is recorded in the verified receipt.
 Registration tag: `prereg-v1`. Record both verified timestamps in the public receipt.
+
+## Verified public timestamp
+
+- GitHub repository https://github.com/AryanDhakal011/Ranking-Fragility-How-Quantization-Decoding-and-Prompt-Format-Reshuffle-Open-Model-Leaderboards
+- GitHub release https://github.com/AryanDhakal011/Ranking-Fragility-How-Quantization-Decoding-and-Prompt-Format-Reshuffle-Open-Model-Leaderboards/releases/tag/prereg-v1
+- GitHub timestamp 2026-11-26T14:18:56Z
+- Zenodo DOI 10.5281/zenodo.24562939
+- Zenodo record https://zenodo.org/records/24562939
+- Zenodo timestamp 2026-11-26T14:19:03.203258+00:00
