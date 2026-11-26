@@ -5,7 +5,7 @@ from pathlib import Path
 import numpy as np
 
 from rankfrag.analysis.metrics import bounds, evaluate
-from rankfrag.design import read_subset
+from rankfrag.design import file_sha256, read_subset
 
 BENCHMARKS = ("mmlu", "arc", "hellaswag")
 METRICS = ("tau", "regret", "top1", "dprr", "weighted_reversal", "any_flip")
@@ -131,7 +131,9 @@ def main():
     parser.add_argument("--seed", type=int, default=20261136)
     parser.add_argument("--item-counts", nargs=3, type=int)
     args = parser.parse_args()
-    audited = json.loads((args.audit_root / "audit.json").read_text(encoding="utf-8"))
+    audit_file = args.audit_root / "audit.json"
+    audited = json.loads(audit_file.read_text(encoding="utf-8"))
+    audit_sha256 = file_sha256(audit_file)
     models = sorted(
         json.loads(Path("configs/artifacts.json").read_text(encoding="utf-8"))["models"]
     )
@@ -147,6 +149,8 @@ def main():
                 json.dumps(
                     {
                         "benchmark": benchmark,
+                        "source": "audited_pilot",
+                        "audit_sha256": audit_sha256,
                         "n": n,
                         "support_n": support.shape[-1],
                         "seed": seed,

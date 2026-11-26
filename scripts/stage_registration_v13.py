@@ -24,6 +24,7 @@ def main():
     parser.add_argument("repair", type=Path)
     parser.add_argument("--bias", type=Path, nargs="+", required=True)
     parser.add_argument("--coverage", type=Path, required=True)
+    parser.add_argument("--synthetic-coverage", type=Path, required=True)
     parser.add_argument("--repeat-investigation", type=Path)
     parser.add_argument(
         "--gpu-hours",
@@ -31,7 +32,10 @@ def main():
         required=True,
         help="Current remaining quota, verified at staging",
     )
-    parser.add_argument("--artifacts", type=Path, required=True)
+    parser.add_argument("--artifacts", type=Path, required=True, help="Tracked artifact registry")
+    parser.add_argument(
+        "--artifact-root", type=Path, required=True, help="Directory of per-model sanity records"
+    )
     parser.add_argument("--next-gpu-hours", type=float, required=True)
     parser.add_argument(
         "--quota-reset", required=True, help="Timestamp shown on the Kaggle account"
@@ -59,7 +63,8 @@ def main():
     selected = "guarded_blank_line" if guarded else "none"
     if selected != stop["selected_rule"] or stop["cap"] != 64:
         raise ValueError("Stop decision and recorded pilot evidence disagree.")
-    models = list(json.loads(args.artifacts.read_text(encoding="utf-8"))["models"])
+    registry = json.loads(args.artifacts.read_text(encoding="utf-8"))["models"]
+    models = list(registry)
     measured = audit["projected_inference_gpu_hours"]
     quotas = [args.gpu_hours, args.next_gpu_hours]
     sizes, cuts, estimate = budget_scope(measured, *quotas, models)
@@ -97,10 +102,29 @@ def main():
         for line in args.coverage.read_text(encoding="utf-8-sig").splitlines()
         if line.strip()
     ]
+    stress = [
+        json.loads(line)
+        for line in args.synthetic_coverage.read_text(encoding="utf-8-sig").splitlines()
+        if line.strip()
+    ]
+    stress_cells = {
+        (row["benchmark"], row["scenario"], row["metric"])
+        for row in stress
+        if row["trials"] >= 1000 and row["replicates"] == 2000
+    }
+    if any(
+        (benchmark, scenario, metric) not in stress_cells
+        for benchmark in BENCHMARKS
+        for scenario in ("clear_margins", "near_ties")
+        for metric in ("dprr", "weighted_reversal", "tau", "regret")
+    ):
+        raise ValueError("The two laptop coverage scenarios are required for each benchmark.")
     validated = {
         (row["benchmark"], row["metric"])
         for row in coverage
-        if row["n"] == sizes.get(row["benchmark"])
+        if row.get("source") == "audited_pilot"
+        and row.get("audit_sha256") == file_sha256(args.audit)
+        and row["n"] == sizes.get(row["benchmark"])
         and row["trials"] >= 1000
         and row["replicates"] == 2000
     }
@@ -142,12 +166,20 @@ def main():
             "scripts/prepare_manifest.py",
             design_path,
             "--artifacts",
-            args.artifacts,
+            args.artifact_root,
             "--out",
             args.out,
         ],
         check=True,
     )
+    manifest_artifacts = json.loads((args.out / "artifacts.json").read_text(encoding="utf-8"))
+    for model, record in registry.items():
+        verified = manifest_artifacts["models"][model]["artifacts"]
+        if any(
+            verified[quant]["sha256"] != artifact["sha256"]
+            for quant, artifact in record["artifacts"].items()
+        ):
+            raise ValueError(f"Staged artifact checksums differ from the registry for {model}.")
     report = {
         "study_mode": "estimation",
         "primary_rank_estimands": primary,
@@ -161,7 +193,14 @@ def main():
         "budget_cuts": cuts,
         "evidence_sha256": {
             path.name: file_sha256(path)
-            for path in (args.audit, args.feasibility, args.repair, args.coverage, *args.bias)
+            for path in (
+                args.audit,
+                args.feasibility,
+                args.repair,
+                args.coverage,
+                args.synthetic_coverage,
+                *args.bias,
+            )
         },
     }
     (args.out / "registration_decisions.json").write_text(

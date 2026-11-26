@@ -14,7 +14,7 @@ The design, estimands, exclusions, seeds and robustness analyses are in [DRAFT.m
 
 ## Prepare the single freeze commit
 
-Run `scripts/audit_calibration_v12.py`, `scripts/simulate_decisiveness.py` and `scripts/check_interval_coverage_v13.py` on the verified private output. Stage the plan with `scripts/stage_registration_v13.py`. Pass the current account quota, projected next allocation and observed reset timestamp. Verify dependencies and do a clean test run.
+Run `scripts/audit_calibration_v12.py`, `scripts/simulate_decisiveness.py` and `scripts/check_interval_coverage_v13.py` on the verified private output. Stage the plan with `scripts/stage_registration_v13.py`. Pass the tracked artifact registry and the directory containing the local model sanity records. Pass the current account quota, projected next allocation and observed reset timestamp. Verify dependencies and do a clean test run.
 
 Install the staged `PREREGISTRATION.md` and `frozen_plan.json` in this directory and the staged `manifest.csv` and `run_settings.yaml` under `configs/`. Compare the staged artifact checksums to the tracked roster. Copy the audited aggregate JSON, the decisive-pair and interval reports, and the account quota snapshot into `results/calibration/`. Write the decisions in `docs/DECISIONS.md`. Keep raw prompt generations in private storage. Include the final schedule in the freeze evidence.
 

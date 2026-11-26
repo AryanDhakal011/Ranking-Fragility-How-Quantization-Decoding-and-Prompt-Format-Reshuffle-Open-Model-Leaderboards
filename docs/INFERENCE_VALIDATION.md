@@ -73,3 +73,20 @@ The independent context-noise generator used shared item difficulty, identical l
 The unequal-margin scenario retained equal population reversal rates. Strict-minus-constrained operational DPRR averaged +5.69 to +5.71 percentage points across benchmarks for both reference policies. The tau-b contrast averaged −0.035 to −0.032 despite equal population tau. References matched by scoring method address scorer-specific reference sharing. These simulations show that unequal detection of narrow versus wide margins persists after matching. The preregistration uses matched-reference scoring point contrasts with a sensitivity range across reference policies. It assigns no interval to those contrasts.
 
 The two JSONL records in results/calibration use seed 20261135. Run scripts/check_estimand_bias_v13.py with and without --offset-only to regenerate them. The cases characterize estimand behavior before the core evaluation.
+
+## v1.4 laptop coverage stress check
+
+The two synthetic populations for each of MMLU, ARC and HellaSwag represent clearer and near-tied margins. Each uses five model outcome vectors per context, shared item difficulty, and correlated responses across the reference and deployed context. The probabilities come from simulated finite populations. The check used 1,000 independent trials and 2,000 paired item resamples per trial at the draft item counts of 400, 300 and 300. Sampling the frequencies of intact outcome vectors retains the same item-bootstrap distribution. These results characterize the interval procedure under the simulated conditions.
+
+| Dataset | Margins | Tau-b | Regret | Top-1 | DPRR | Weighted reversal | Any flip |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| MMLU | Clearer | 99.9% | 94.9% | 99.8% | 26.7% | 97.4% | 99.9% |
+| MMLU | Near ties | 97.5% | 98.1% | 100.0% | 86.5% | 93.9% | 98.3% |
+| ARC | Clearer | 91.6% | 100.0% | 100.0% | 100.0% | 95.0% | 95.0% |
+| ARC | Near ties | 90.6% | 100.0% | 100.0% | 24.5% | 86.2% | 96.6% |
+| HellaSwag | Clearer | 100.0% | 99.6% | 99.6% | 24.1% | 99.8% | 100.0% |
+| HellaSwag | Near ties | 96.8% | 98.1% | 100.0% | 24.8% | 92.5% | 96.6% |
+
+Coverage is across all trials. The largest undefined-draw fraction was 27.7%. The DPRR intervals frequently miss the known target and tau-b, regret, and weighted reversal also fall outside the 92–98% band in some scenarios. The registered reporting rule keeps intervals with measured coverage and labels out-of-band intervals approximate. Determine the primary rank estimands from the decisive-pair audit. Keep scoring contrasts descriptive with a reference-policy sensitivity band. The pilot-fitted coverage estimate remains a separate audit deliverable.
+
+Regenerate the records with `python scripts/check_synthetic_coverage_v14.py`. The committed report is `results/calibration/interval-coverage-synthetic-v14.jsonl`.

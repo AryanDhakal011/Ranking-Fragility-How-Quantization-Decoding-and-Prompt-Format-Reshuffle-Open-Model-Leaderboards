@@ -24,6 +24,7 @@ FROZEN_PATHS = (
     "scripts/run_cells.py",
     "scripts/run_campaign_shard.py",
     "scripts/monitor_campaign.py",
+    "scripts/sync_campaign.py",
     "scripts/run_analysis.py",
     "scripts/build_ggufs.py",
     "scripts/simulate_inference.py",

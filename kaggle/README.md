@@ -33,8 +33,15 @@ $kaggle = (Resolve-Path .venv/Scripts/kaggle.exe).Path
 & $kaggle kernels push -p (Resolve-Path .local/core-w1-01/notebook).Path -t 10800 --accelerator NvidiaTeslaT4
 & $kaggle kernels status OWNER/rankfrag-core-w1-01/1
 & $kaggle kernels output OWNER/rankfrag-core-w1-01/1 -p .local/core-download/w1-01
+& $python scripts/sync_campaign.py .local/core-download/w1-01/MODEL-ARCHIVE.zip
 & $python scripts/monitor_campaign.py
 & $kaggle quota --format json
 ```
 
 Create a private dataset per scheduled job. Wait until its source is ready before pushing the notebook. The scheduled worker runs `scripts/run_campaign_shard.py --model MODEL --benchmark BENCHMARK --templates TEMPLATE ... --artifacts CHECKPOINT_ROOT --server SERVER --session-id SESSION_ID --max-minutes 150`. The notebook request allows 180 minutes, leaving 30 minutes for setup and output. It uses the archive from `kaggle/stage_runtime_cache.py` and preserves both item rows and replay evidence. Verify downloaded rows and sync complete blocks before proceeding.
+
+## Calibration retry limits
+
+The current combined pilot is the authorized calibration run. Start additional calibration only if Gate 1 fails. Cap retries at two and additional account GPU use at two hours in total. Keep a quota snapshot before and after each retry.
+
+If the CUDA build fails, the pinned [llama.cpp b12631 asset list](https://github.com/ggml-org/llama.cpp/releases/expanded_assets/b12631) includes Ubuntu x64 CUDA 12.8 server and runtime archives. Check their release hashes and validate the exact commit, T4 load and full offload before using the result. The installed Kaggle driver and device still need a short runtime verification for this fallback. If the prebuilt native runtime fails, check a compatible CUDA wheel and record any engine or scoring change. If that route is incompatible, use the free backup environment only for diagnostic work or whole registered blocks after checking hardware parity and provenance.

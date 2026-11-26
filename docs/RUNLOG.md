@@ -68,3 +68,11 @@
 ### Corrected pilot (November 26, 2026)
 
 The private replacement is `rankfrag-private-v13-pilot/1`. It uses a single pinned CUDA build and recomputes the five-model and stop pilots under the same token-ID rule. The source bundle was downloaded from Kaggle and matched the uploaded SHA-256. The notebook asserts the exact source commit. The corrected CPU check matched the maximum accepted pre-sampling logit for 100 of 100 pilot examples. An earlier validator differed on two examples when it evaluated logits in a separate request with a different prompt-cache history. The repeated local computation showed that cache reuse changes logits and that disabling reuse in both calls preserved agreement on the affected items. The revised validator extracts unmasked logits from the same request. GPU validation is pending.
+
+### v1.4 laptop work
+
+- Verified the November 28 quota reset and implemented two-window, whole-block scheduling. The laptop tasks used no additional GPU sessions.
+- Completed the six synthetic coverage scenarios and retained all 36 metric records. The same paired resampling distribution is evaluated via frequencies of intact item vectors, with posterior weights cached by paired count.
+- In a fresh clone of `da127e0`, ran 3,360 explicitly synthetic item rows through analysis, release export, and GNU Make 4.4.1 reproduction using the project Python environment. The 17 generated PDF figure, LaTeX table and macro files matched the direct analysis output by SHA-256. Tectonic compiled both test manuscript PDFs. The test harness supplied a fixture plan only to analysis and export commands. The actual public core gate was unchanged.
+- A separate preregistration dry run found that manifest preparation expected per-model evidence directories while staging passed the consolidated registry file. Staging now checks both inputs. A repeat produced a 240-cell local plan and carried complete blocks into the second quota window without cuts. No actual protocol was published or frozen.
+- The active pilot built the pinned CUDA server and quantizer on Tesla T4 with driver 580.178.04. Its log recorded the archive SHA-256. Private cache publication awaits the downloadable notebook output.
