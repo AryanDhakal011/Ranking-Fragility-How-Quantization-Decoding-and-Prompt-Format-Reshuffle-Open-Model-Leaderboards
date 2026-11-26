@@ -56,3 +56,6 @@ The pre-freeze pilots reproduced a whitespace-only answer under the character-le
 
 - Under v1.4 retain a 0.5-hour account margin per quota window and a 25% reserve on measured generation time. Use this and the next quota windows before considering any cuts. Run MMLU and ARC first, then HellaSwag. Seed the order of model-by-benchmark groups and their templates. Use a 180-minute Kaggle request and a 150-minute campaign limit. Publish the verified pilot runtime to a private dataset for reuse.
 - Keep the synthetic coverage diagnostic alongside the pending pilot-fitted coverage report. Synthetic results do not select the final primary estimand. Continue reporting the matched-reference contrasts as descriptive points with sensitivity to the reference policy.
+
+- Final audit selects one-slot CUDA, guarded blank-line stopping and the 64-token cap. The two parsers agreed jointly on 1,433 of 1,440 pairs, with cap hits falling from 540 to 115. The one-slot repeat agreed on every prediction. Preserve the full three-benchmark design across the quota reset.
+- Feasibility retains DPRR as primary. Label all three primary DPRR intervals approximate based on the audited pilot fit. The manuscript preprint will use a separate Zenodo deposit in place of arXiv, subject to final author approval and the venue's preprint policy.

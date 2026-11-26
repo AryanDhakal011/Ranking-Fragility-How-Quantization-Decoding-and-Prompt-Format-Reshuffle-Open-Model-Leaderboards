@@ -1,0 +1,227 @@
+{
+  "study_mode": "estimation",
+  "primary_rank_estimands": [
+    "dprr"
+  ],
+  "expected_decisive_pairs": {
+    "mmlu": 6.622,
+    "arc": 7.814,
+    "hellaswag": 8.562
+  },
+  "settings": {
+    "backend": "cuda",
+    "slots": 1,
+    "gpu_name": "Tesla T4",
+    "L_rule": "letter_token_ids_v1",
+    "stop_rule": "guarded_blank_line",
+    "mc_generation_cap": 64
+  },
+  "available_gpu_hours": 23.98,
+  "projected_next_window_hours": 29.5,
+  "quota_reset": "2026-11-28T00:00:00+00:00",
+  "weekly_schedule": [
+    [
+      {
+        "model": "HuggingFaceTB/SmolLM3-3B",
+        "benchmark": "mmlu",
+        "templates": [
+          "T4",
+          "T1",
+          "T5",
+          "T0"
+        ],
+        "max_minutes": 150,
+        "estimated_block_minutes": 140.92138237423364
+      },
+      {
+        "model": "HuggingFaceTB/SmolLM2-1.7B-Instruct",
+        "benchmark": "arc",
+        "templates": [
+          "T0",
+          "T1",
+          "T4",
+          "T5"
+        ],
+        "max_minutes": 150,
+        "estimated_block_minutes": 106.707870165507
+      },
+      {
+        "model": "ibm-granite/granite-3.3-2b-instruct",
+        "benchmark": "mmlu",
+        "templates": [
+          "T0",
+          "T5",
+          "T4",
+          "T1"
+        ],
+        "max_minutes": 150,
+        "estimated_block_minutes": 140.92138237423364
+      },
+      {
+        "model": "HuggingFaceTB/SmolLM2-1.7B-Instruct",
+        "benchmark": "mmlu",
+        "templates": [
+          "T0",
+          "T5",
+          "T1",
+          "T4"
+        ],
+        "max_minutes": 150,
+        "estimated_block_minutes": 140.92138237423364
+      },
+      {
+        "model": "Qwen/Qwen3-1.7B",
+        "benchmark": "mmlu",
+        "templates": [
+          "T0",
+          "T4",
+          "T1",
+          "T5"
+        ],
+        "max_minutes": 150,
+        "estimated_block_minutes": 140.92138237423364
+      },
+      {
+        "model": "ibm-granite/granite-3.3-2b-instruct",
+        "benchmark": "arc",
+        "templates": [
+          "T0",
+          "T4",
+          "T5",
+          "T1"
+        ],
+        "max_minutes": 150,
+        "estimated_block_minutes": 106.707870165507
+      },
+      {
+        "model": "Qwen/Qwen3-1.7B",
+        "benchmark": "arc",
+        "templates": [
+          "T1",
+          "T0",
+          "T4",
+          "T5"
+        ],
+        "max_minutes": 150,
+        "estimated_block_minutes": 106.707870165507
+      },
+      {
+        "model": "HuggingFaceTB/SmolLM3-3B",
+        "benchmark": "arc",
+        "templates": [
+          "T1",
+          "T0",
+          "T5",
+          "T4"
+        ],
+        "max_minutes": 150,
+        "estimated_block_minutes": 106.707870165507
+      },
+      {
+        "model": "microsoft/Phi-4-mini-instruct",
+        "benchmark": "mmlu",
+        "templates": [
+          "T4",
+          "T1",
+          "T0",
+          "T5"
+        ],
+        "max_minutes": 150,
+        "estimated_block_minutes": 140.92138237423364
+      },
+      {
+        "model": "microsoft/Phi-4-mini-instruct",
+        "benchmark": "arc",
+        "templates": [
+          "T1",
+          "T0",
+          "T5",
+          "T4"
+        ],
+        "max_minutes": 150,
+        "estimated_block_minutes": 106.707870165507
+      },
+      {
+        "model": "microsoft/Phi-4-mini-instruct",
+        "benchmark": "hellaswag",
+        "templates": [
+          "T4",
+          "T5",
+          "T0",
+          "T1"
+        ],
+        "max_minutes": 150,
+        "estimated_block_minutes": 103.54022979736328
+      },
+      {
+        "model": "Qwen/Qwen3-1.7B",
+        "benchmark": "hellaswag",
+        "templates": [
+          "T4",
+          "T0",
+          "T1"
+        ],
+        "max_minutes": 150,
+        "estimated_block_minutes": 77.65517234802246
+      }
+    ],
+    [
+      {
+        "model": "Qwen/Qwen3-1.7B",
+        "benchmark": "hellaswag",
+        "templates": [
+          "T5"
+        ],
+        "max_minutes": 150,
+        "estimated_block_minutes": 25.88505744934082
+      },
+      {
+        "model": "HuggingFaceTB/SmolLM3-3B",
+        "benchmark": "hellaswag",
+        "templates": [
+          "T0",
+          "T5",
+          "T4",
+          "T1"
+        ],
+        "max_minutes": 150,
+        "estimated_block_minutes": 103.54022979736328
+      },
+      {
+        "model": "ibm-granite/granite-3.3-2b-instruct",
+        "benchmark": "hellaswag",
+        "templates": [
+          "T4",
+          "T0",
+          "T5",
+          "T1"
+        ],
+        "max_minutes": 150,
+        "estimated_block_minutes": 103.54022979736328
+      },
+      {
+        "model": "HuggingFaceTB/SmolLM2-1.7B-Instruct",
+        "benchmark": "hellaswag",
+        "templates": [
+          "T0",
+          "T5",
+          "T1",
+          "T4"
+        ],
+        "max_minutes": 150,
+        "estimated_block_minutes": 103.54022979736328
+      }
+    ]
+  ],
+  "estimated_gpu_hours_with_reserve": 29.264123528091996,
+  "budget_cuts": [],
+  "evidence_sha256": {
+    "audit.json": "dac9a2a1845c987d520954f1c9fcd1b90790e776c079990118b4f5a362c28219",
+    "decisiveness.jsonl": "a19ef411a2568171a3da5b90e2d237f27c9250f029aac75cd246b948b2746d4c",
+    "inference-bca-v12.json": "cdd6856d6057165e40ed71cd796d33c82c7f5ad9c421a6c6ea2c6ef225a0e7ab",
+    "coverage.jsonl": "a78250762a634b9b718391038c609b831eadbed1c5675da3b328c81e17633c13",
+    "interval-coverage-synthetic-v14.jsonl": "00ad7130d0c1e5c76ed31cb5e8d9324f580497a3d7934d350efaab66e7a68b17",
+    "estimand-bias-v13.jsonl": "caad74b478e6a7c77af99c459a599946f03a2766b09545303beaa52a10bd491e",
+    "estimand-bias-offsetting-v13.jsonl": "5acab9af6fc96e9b0b8b6445ffb787bdde35912a32a575f84305a7c21e772d34"
+  }
+}

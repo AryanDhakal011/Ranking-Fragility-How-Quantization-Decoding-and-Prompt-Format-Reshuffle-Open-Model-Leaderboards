@@ -1,12 +1,10 @@
 # Author checklist
 
-## URGENT — public preregistration
+## Publication setup
 
-1. Create the public GitHub repository and send its URL to Codex.
-2. Sign in to Zenodo with GitHub and enable that repository in Zenodo's GitHub settings before any release is created.
-3. Start the [arXiv cs.CL endorsement request](https://info.arxiv.org/help/endorsement.html) now if required. This can proceed while the other steps are underway.
-
-The Kaggle account is already verified. The core run requires the public GitHub release and the verified Zenodo DOI.
+- [x] Author created the public GitHub repository and enabled it in Zenodo.
+- [x] Author chose Zenodo for the manuscript preprint in place of arXiv.
+- [ ] Codex verifies the preregistration release and its matching Zenodo DOI.
 
 ## Local setup
 
@@ -19,5 +17,5 @@ The Kaggle account is already verified. The core run requires the public GitHub 
 - [ ] Confirm authorship, affiliations and acknowledgments.
 - [ ] Read the manuscript, claims ledger and Defense Pack. Initial the verified rows in CLAIMS.md.
 - [ ] Approve the AI-assistance disclosure against the venue's current policy.
-- [ ] Create any author accounts needed by the chosen venue, submit, and then post to arXiv when venue policy permits.
+- [ ] Create any author accounts needed by the chosen venue, submit, and then authorize the separate Zenodo preprint when venue policy permits.
 - [ ] Approve the final public Zenodo release.

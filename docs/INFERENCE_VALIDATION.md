@@ -90,3 +90,9 @@ The two synthetic populations for each of MMLU, ARC and HellaSwag represent clea
 Coverage is across all trials. The largest undefined-draw fraction was 27.7%. The DPRR intervals frequently miss the known target and tau-b, regret, and weighted reversal also fall outside the 92–98% band in some scenarios. The registered reporting rule keeps intervals with measured coverage and labels out-of-band intervals approximate. Determine the primary rank estimands from the decisive-pair audit. Keep scoring contrasts descriptive with a reference-policy sensitivity band. The pilot-fitted coverage estimate remains a separate audit deliverable.
 
 Regenerate the records with `python scripts/check_synthetic_coverage_v14.py`. The committed report is `results/calibration/interval-coverage-synthetic-v14.jsonl`.
+
+## Audited pilot fit at the registered counts
+
+The feasibility simulations projected 6.622, 7.814, and 8.562 decisive reference pairs for MMLU, ARC-Challenge and HellaSwag. The prespecified four-pair rule retains DPRR as the primary rank estimand. Pilot-fitted DPRR interval coverage was 27.9%, 100%, and 100% respectively. All three are outside the prespecified 92–98% band. These intervals are approximate. Report the smoother rank and decision measures alongside DPRR, together with their measured coverage and the scope of the simulator.
+
+The coverage record is `results/calibration/interval-coverage-v13.jsonl`. Each benchmark uses 1,000 simulated samples and 2,000 paired item resamples. The audit builds its outcome-vector population from 60 matched calibration items and six matched guarded-arm outcome vectors for the headline contrast. These are diagnostics for the interval procedure under that fit. They are not validation against unseen core outcomes.

@@ -83,3 +83,11 @@ Q4_K_M T4 throughput rose from 4.66 to 6.74 items/s at four slots. Agreement fel
 In the four-slot legacy T0 stop check, the cap count fell from 240/240 to 79/240. Strict and lenient predictions jointly matched in 239/240 pairs. This policy used an unguarded stop and one template. The v1.1 guarded multi-template check remains pending.
 
 The local tokenizer audit checked two MMLU pilot items on each of the four proposed templates per model. All 40 leading-BOS checks passed and none of the generations contained a residual thinking marker. The Qwen3 and SmolLM3 chat prompts rendered closed, empty thinking blocks. SmolLM2 uses its BOS token ID for turn delimiters, which may recur after the initial prefix. The audit distinguishes those occurrences from duplicated leading BOS.
+
+## Final single-slot CUDA audit
+
+The corrected GPU audit verified the five-model roster, the 20 registered GGUF hashes, complete GPU offload, and agreement on all 100 single-token scorer checks. The matched replay agreed on all 200 held-out predictions under each scoring rule. Across 1,440 paired pilot items, the guarded stop preserved both parsed predictions on 1,433 pairs, or 99.51%. Cap hits decreased from 540 to 115. The registered setting uses one Tesla T4 slot with the guarded blank-line stop and a 64-token cap.
+
+In the timing corners, the largest checkpoint at F16 ran 0.94–3.53 items/s, with median prefill of 26.96–30.98 tokens/s and median decode of 27.65–32.26 tokens/s across timed cells. The smallest checkpoint at Q3_K_M ran 3.63–16.79 items/s and median prefill of 74.61–138.82 tokens/s. Median decode ranged from 0 to 155.45 tokens/s, including cells with single-token completions. The measured conservative cost with 25% reserve was 29.26 GPU hours. The full 60-block grid remains in scope. The audited schedule fits 47 blocks before reset and 13 after, given the quota snapshot and 0.5-hour margin.
+
+See `results/calibration/audit-v13.json` for paired diagnostics, per-cell timings and backend-noise measurements. The verified pinned CUDA runtime is available as a private Kaggle dataset for reuse.

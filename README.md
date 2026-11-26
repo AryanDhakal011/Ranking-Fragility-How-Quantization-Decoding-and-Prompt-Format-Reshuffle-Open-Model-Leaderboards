@@ -1,6 +1,8 @@
 # Ranking Fragility
 
-This paired estimation study measures rank changes among five open-weight models across GGUF precision, prompt template, and answer scoring. See [study status](STATUS.md), [calibration](docs/CALIBRATION.md), and the [registration draft](prereg/DRAFT.md).
+This paired estimation study measures rank changes among five open-weight models across GGUF precision, prompt template, and answer scoring. See [study status](STATUS.md), [calibration](docs/CALIBRATION.md), and the [preregistered protocol](prereg/PREREGISTRATION.md).
+
+Leaderboards usually describe one evaluation configuration. A deployment can change quantization, prompts, and how generated answers are scored. The study estimates how often those choices change model comparisons and what happens when a practitioner keeps the reference winner.
 
 ## Quickstart
 

@@ -1,0 +1,42 @@
+{
+  "hardware_blocking": true,
+  "L_rule": "letter_token_ids_v1",
+  "stop_rule": "guarded_blank_line",
+  "mc_generation_cap": 64,
+  "decisiveness_interval": 0.95,
+  "study_mode": "estimation",
+  "primary_rank_estimands": [
+    "dprr"
+  ],
+  "budget_cuts": [],
+  "replay_min_agreement": {
+    "L_pred": 1.0,
+    "strict_pred": 1.0,
+    "lenient_pred": 1.0
+  },
+  "minimum_block_minutes": {
+    "mmlu": 35.23034559355841,
+    "arc": 26.67696754137675,
+    "hellaswag": 25.88505744934082
+  },
+  "t0_stop_at_blank_line": false,
+  "gpu_name": "Tesla T4",
+  "slots": 1,
+  "benchmarks": {
+    "mmlu": {
+      "n": 400,
+      "subset_sha256": "0a05f3fd284d33eb531db1db1625ad6b5f735d1baeb214539b0a6cceb79b9cfc"
+    },
+    "arc": {
+      "n": 300,
+      "subset_sha256": "119d7588042247247cc9d601c3f09ea46012622d8fbe91b138d1f09fe9637ba7"
+    },
+    "hellaswag": {
+      "n": 300,
+      "subset_sha256": "c90b47dd1cfca25c3526469f2f71d37e9db2511da48fa62623920222f2e8dc05"
+    }
+  },
+  "manifest_sha256": "4302ef9c798df2ebc8753669961b1dbf02f0ee74379c5db37e2bf98854cd9053",
+  "seed": 20261122,
+  "bootstrap_replicates": 2000
+}
