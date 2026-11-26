@@ -6,8 +6,8 @@ from pathlib import Path
 
 import yaml
 
-from rankfrag.budget import budget_scope
-from rankfrag.design import file_sha256, read_subset
+from rankfrag.budget import allocate, available_hours, block_groups, block_minutes, budget_scope
+from rankfrag.design import file_sha256
 
 BENCHMARKS = ("mmlu", "arc", "hellaswag")
 QUANTS = ("F16", "Q8_0", "Q4_K_M", "Q3_K_M")
@@ -32,6 +32,10 @@ def main():
         help="Current remaining quota, verified at staging",
     )
     parser.add_argument("--artifacts", type=Path, required=True)
+    parser.add_argument("--next-gpu-hours", type=float, required=True)
+    parser.add_argument(
+        "--quota-reset", required=True, help="Timestamp shown on the Kaggle account"
+    )
     parser.add_argument("--out", type=Path, required=True)
     parser.add_argument("--github-url")
     parser.add_argument("--zenodo-locator", help="Reserved DOI or stable Zenodo locator")
@@ -55,7 +59,14 @@ def main():
     selected = "guarded_blank_line" if guarded else "none"
     if selected != stop["selected_rule"] or stop["cap"] != 64:
         raise ValueError("Stop decision and recorded pilot evidence disagree.")
-    sizes, cuts, estimate = budget_scope(audit["projected_inference_gpu_hours"], args.gpu_hours)
+    models = list(json.loads(args.artifacts.read_text(encoding="utf-8"))["models"])
+    measured = audit["projected_inference_gpu_hours"]
+    quotas = [args.gpu_hours, args.next_gpu_hours]
+    sizes, cuts, estimate = budget_scope(measured, *quotas, models)
+    minutes = block_minutes(measured, sizes, len(models))
+    weeks, unassigned = allocate(block_groups(models, sizes, 20261122), minutes, quotas)
+    if unassigned:
+        raise ValueError("The proposed grid leaves unscheduled blocks across two quota windows.")
     bias = [
         json.loads(line)
         for path in args.bias
@@ -95,7 +106,6 @@ def main():
     }
     if {(benchmark, metric) for benchmark in sizes for metric in primary} - validated:
         raise ValueError("Coverage must use the registered counts and at least 1,000 trials.")
-    models = list(json.loads(Path("configs/artifacts.json").read_text(encoding="utf-8"))["models"])
     settings = {
         "backend": "cuda",
         "slots": 1,
@@ -111,15 +121,7 @@ def main():
         "primary_rank_estimands": primary,
         "budget_cuts": cuts,
         "replay_min_agreement": audit["parity"]["one_slot_repeat"]["agreement"],
-        "minimum_block_minutes": {
-            bench: 60
-            * 1.25
-            * audit["projected_inference_gpu_hours"][bench]
-            / (len(models) * len(TEMPLATES))
-            * sizes[bench]
-            / len(read_subset(bench, "core"))
-            for bench in sizes
-        },
+        "minimum_block_minutes": minutes,
         "models": models,
         "benchmarks": {
             bench: {
@@ -151,7 +153,10 @@ def main():
         "primary_rank_estimands": primary,
         "expected_decisive_pairs": expected,
         "settings": settings,
-        "available_gpu_hours": args.gpu_hours,
+        "available_gpu_hours": available_hours(args.gpu_hours),
+        "projected_next_window_hours": available_hours(args.next_gpu_hours),
+        "quota_reset": args.quota_reset,
+        "weekly_schedule": weeks,
         "estimated_gpu_hours_with_reserve": estimate,
         "budget_cuts": cuts,
         "evidence_sha256": {
@@ -196,7 +201,9 @@ def main():
         (
             f"The conservative inference estimate including the 25% reserve is "
             f"{estimate:.2f} GPU hours. "
-            f"Available quota at staging is {args.gpu_hours:.2f} GPU hours."
+            f"Available quota after the safety margin is {available_hours(args.gpu_hours):.2f} "
+            f"hours before {args.quota_reset}. Use the next quota window for the remaining "
+            "whole blocks before reducing the design."
         ),
         "",
         "## Frozen files",

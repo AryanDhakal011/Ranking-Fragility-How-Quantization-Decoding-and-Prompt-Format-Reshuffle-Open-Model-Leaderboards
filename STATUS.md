@@ -1,6 +1,6 @@
 # Research status
 
-Updated November 26, 2026, Nepal time. The authenticated Kaggle account reported 3.42 GPU hours used and 26.58 hours remaining of 30.00 while the replacement pilot was running.
+Updated November 26, 2026, Nepal time. The authenticated Kaggle account reported 3.79 GPU hours used and 26.21 hours remaining of 30.00 while the replacement pilot was running. The account reports its next reset on **Saturday, November 28 at 05:45 Nepal time** (00:00 UTC). The campaign will preserve whole blocks across quota weeks and retain a 0.5-hour safety margin per week.
 
 | Gate | State | Next evidence |
 | --- | --- | --- |

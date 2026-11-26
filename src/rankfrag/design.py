@@ -37,6 +37,7 @@ FROZEN_PATHS = (
     "scripts/record_publication.py",
     "scripts/check_estimand_bias_v13.py",
     "scripts/check_interval_coverage_v13.py",
+    "scripts/check_synthetic_coverage_v14.py",
     "scripts/crosscheck_headline.py",
     "scripts/export_release.py",
     "scripts/make_paper_assets.py",
@@ -48,6 +49,8 @@ FROZEN_PATHS = (
     "kaggle/build_llama.sh",
     "kaggle/notebook_pilot_v13.ipynb",
     "kaggle/core_worker.py",
+    "kaggle/stage_job.py",
+    "kaggle/stage_runtime_cache.py",
     "kaggle/stage_core_notebook.py",
     "kaggle/restore_cuda_runtime.py",
 )

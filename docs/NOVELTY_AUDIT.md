@@ -22,6 +22,14 @@ Search date 2026-11-22. Scope covers small open-weight LLM comparisons across GG
 
 No screened source fully covers the proposed joint small-model GGUF design with a scoring factor and rank-level outcomes. No two contributions were found to be fully covered. Proceed with a narrowly positioned measurement study. Treat multi-prompt evaluation, rank uncertainty, variance decomposition, quantization-by-prompt effects, and answer-scoring artifacts as established foundations. The possible contribution is their combination in a fixed deployment setting, the specific paired reversal and regret estimands, and any supported out-of-benchmark probe result. Re-run the audit before submission.
 
+## November 26, 2026 refresh
+
+The closest lead is Parupudi's paired evaluation-harness grid. It crosses prompt, option-order and scoring changes on MMLU, ARC and HellaSwag, with an additional benchmark, and documents model-rank and winner changes. The weights stay fixed. Claims about first observing rank or winner changes from prompt and scoring variation would overlap this work. Position this study around self-quantized small GGUF checkpoints, matched scoring references, leaderboard-choice regret, and measured execution variability in the same evaluation protocol. [Parupudi, 2026](https://arxiv.org/abs/2608.21382)
+
+Sarkar follows rank uncertainty in a different task using a cluster bootstrap over prompts. Du et al. measure prompt-rank uncertainty across item subsets and seeds. An adjacent embedding study documents leaderboard instability under prompt variation. Treat prompt-dependent ranking and uncertainty as established concerns. [Sarkar, 2026](https://arxiv.org/abs/2609.30074) · [Du et al., 2026](https://arxiv.org/abs/2606.24381) · [Kostiuk and Enevoldsen, 2026](https://aclanthology.org/2026.findings-emnlp.919/)
+
+Queries combined GGUF, quantization, evaluation harness, prompt format, answer extraction, rank reversal, and regret. Search covered arXiv, ACL Anthology and OpenReview, plus web-indexed Semantic Scholar discovery. Retrieved work was checked on its author or publisher page. The search identified a closer neighboring study and narrowed the manuscript; the final review remains due just before submission.
+
 ## Search log
 
 Web search queries included the indexes by name and targeted site searches. Google Scholar and Semantic Scholar discovery here used web-indexed searches. Neither service provided a comprehensive catalog export.

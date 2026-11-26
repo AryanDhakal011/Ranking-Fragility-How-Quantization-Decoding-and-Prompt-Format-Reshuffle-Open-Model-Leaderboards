@@ -1,5 +1,4 @@
 import argparse
-import random
 import runpy
 import subprocess
 import sys
@@ -7,6 +6,7 @@ import time
 from collections import defaultdict
 from pathlib import Path
 
+from rankfrag.budget import block_groups
 from rankfrag.design import check_freeze
 
 
@@ -23,6 +23,8 @@ def launch_cell(arguments):
 def main():
     parser = argparse.ArgumentParser(description="Run whole registered quantization blocks.")
     parser.add_argument("--model", help="Optional registered model restriction")
+    parser.add_argument("--benchmark")
+    parser.add_argument("--templates", nargs="+")
     parser.add_argument("--artifacts", type=Path, required=True, help="Root of pinned GGUF files")
     parser.add_argument("--server", type=Path, required=True)
     parser.add_argument("--session-id", required=True)
@@ -37,9 +39,15 @@ def main():
         if cell["arm"] != "greedy" or cell["seed"]:
             raise ValueError("This worker supports the registered greedy arm.")
         groups[cell["model"], cell["benchmark"], cell["template"]].append(cell["quant"])
-    blocks = sorted(groups)
-    random.Random(plan["seed"]).shuffle(blocks)
-    blocks = [block for block in blocks if args.model in (None, block[0])]
+    ordered = block_groups({cell["model"] for cell in manifest}, plan["benchmarks"], plan["seed"])
+    blocks = [
+        (model, benchmark, template)
+        for model, benchmark, templates in ordered
+        if args.model in (None, model) and args.benchmark in (None, benchmark)
+        for template in templates
+        if (args.templates is None or template in args.templates)
+        and (model, benchmark, template) in groups
+    ]
     if not blocks:
         parser.error("The model selection has no registered blocks.")
 

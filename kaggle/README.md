@@ -13,6 +13,28 @@ After the author enables the public repository in Zenodo, publish a GitHub Relea
 ## Core blocks
 
 1. Bundle the `main` branch with its receipt and the registration tag using `git bundle create rankfrag.bundle main refs/tags/prereg-v1`. Upload it beside `rankfrag-job.json` in the private input dataset. The job specifies `model` and `max_minutes`.
-2. Use `kaggle/stage_core_notebook.py` with the private v1.3 pilot runtime as the notebook source. Verify the private metadata and submit to the registered accelerator. Model sessions follow seeded order. Within each model, the launcher executes the pre-shuffled blocks across all four precisions on the same device and session, using one GPU slot.
+2. Use `kaggle/stage_job.py` against the audited two-window schedule, attaching the verified private CUDA runtime dataset. Verify the private metadata and submit to the registered accelerator. Complete the seeded MMLU and ARC groups before HellaSwag. A job covers its scheduled templates for a single model and benchmark, with all four precisions on the same device and session.
 3. Retrieve the exact completed version's archive. Use `scripts/monitor_campaign.py` on the merged shards and inspect the operational replay report. It binds a seeded 2% replay sample to each source cell by hash and compares predictions with the pilot repeat. Update STATUS.md with quota and shard counts. Use `--require-complete` when checking the core gate.
 4. Resume from reviewed complete quantization blocks. Keep an interrupted block in quarantine and rerun all four precisions for that block. Preserve logs and report any cells left missing.
+
+## Operator commands after Gate 2
+
+From the repository root on Windows, with the verified quota-window and job numbers substituted:
+
+```powershell
+$env:PYTHONPATH = (Resolve-Path src).Path
+$env:PYTHONIOENCODING = 'utf-8'
+$python = (Resolve-Path .venv/Scripts/python.exe).Path
+$kaggle = (Resolve-Path .venv/Scripts/kaggle.exe).Path
+& $kaggle quota --format json
+& $python kaggle/stage_job.py --schedule results/calibration/registration-decisions.json --week 1 --job 1 --owner OWNER --runtime-dataset OWNER/rankfrag-v14-cuda-t4-cache --out .local/core-w1-01
+& $kaggle datasets create -p (Resolve-Path .local/core-w1-01/dataset).Path
+& $kaggle datasets status OWNER/rankfrag-core-w1-01-source
+& $kaggle kernels push -p (Resolve-Path .local/core-w1-01/notebook).Path -t 10800 --accelerator NvidiaTeslaT4
+& $kaggle kernels status OWNER/rankfrag-core-w1-01/1
+& $kaggle kernels output OWNER/rankfrag-core-w1-01/1 -p .local/core-download/w1-01
+& $python scripts/monitor_campaign.py
+& $kaggle quota --format json
+```
+
+Create a private dataset per scheduled job. Wait until its source is ready before pushing the notebook. The scheduled worker runs `scripts/run_campaign_shard.py --model MODEL --benchmark BENCHMARK --templates TEMPLATE ... --artifacts CHECKPOINT_ROOT --server SERVER --session-id SESSION_ID --max-minutes 150`. The notebook request allows 180 minutes, leaving 30 minutes for setup and output. It uses the archive from `kaggle/stage_runtime_cache.py` and preserves both item rows and replay evidence. Verify downloaded rows and sync complete blocks before proceeding.

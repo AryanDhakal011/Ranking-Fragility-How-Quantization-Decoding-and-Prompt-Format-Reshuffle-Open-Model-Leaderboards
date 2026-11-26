@@ -73,13 +73,25 @@ def population_truth(support):
 
 def coverage(support, n, trials, replicates, seed):
     truth = population_truth(support)
+    contexts, models, size = support.shape
+    patterns, frequencies = np.unique(support.reshape(-1, size), axis=1, return_counts=True)
+    patterns = patterns.reshape(contexts, models, -1)
+    probabilities = frequencies / size
     rng = np.random.default_rng(seed)
     accum = {
         metric: {"finite_intervals": 0, "covered": 0, "dropped_draws": 0} for metric in METRICS
     }
     for _ in range(trials):
-        sample = support[:, :, rng.integers(0, support.shape[-1], n)]
-        estimates = evaluate(sample, 0, replicates=replicates, seed=int(rng.integers(2**32)))
+        # Sampling frequencies of intact response vectors is equivalent to sampling item indices.
+        sample = rng.multinomial(n, probabilities)
+        present = sample > 0
+        estimates = evaluate(
+            patterns[:, :, present],
+            0,
+            replicates=replicates,
+            seed=int(rng.integers(2**32)),
+            item_counts=sample[present],
+        )
         for metric in METRICS:
             draws = estimates[metric][1:, 1]
             valid = np.isfinite(draws)

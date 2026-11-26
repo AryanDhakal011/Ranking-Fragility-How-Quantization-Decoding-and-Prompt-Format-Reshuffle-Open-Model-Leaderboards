@@ -1,11 +1,12 @@
 # Author checklist
 
-## Accounts and credentials
+## URGENT — public preregistration
 
-- [x] Kaggle account signed in and phone verified. Local CLI authentication and private GPU submission verified. The account reported a 30-hour GPU allocation.
-- [ ] Create the public GitHub repository and send its URL.
-- [ ] Sign in to Zenodo with GitHub and enable that repository in Zenodo's GitHub settings before the preregistration release.
-- [ ] Start the [arXiv cs.CL endorsement request](https://info.arxiv.org/help/endorsement.html) now if required.
+1. Create the public GitHub repository and send its URL to Codex.
+2. Sign in to Zenodo with GitHub and enable that repository in Zenodo's GitHub settings before any release is created.
+3. Start the [arXiv cs.CL endorsement request](https://info.arxiv.org/help/endorsement.html) now if required. This can proceed while the other steps are underway.
+
+The Kaggle account is already verified. The core run requires the public GitHub release and the verified Zenodo DOI.
 
 ## Local setup
 

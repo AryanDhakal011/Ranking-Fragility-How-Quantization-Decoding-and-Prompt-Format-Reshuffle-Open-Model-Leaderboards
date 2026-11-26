@@ -1,5 +1,11 @@
 # Verification record
 
+## November 26, 2026
+
+- Opened the primary landing pages of all 16 entries already in `paper/refs.bib`. Matched titles and author records across arXiv, ACL Anthology and NeurIPS. Added and verified the closer harness-grid preprint. [Parupudi, 2026](https://arxiv.org/abs/2608.21382)
+- Re-ran the novelty search and narrowed the related-work framing to the quantization, reference and regret design. Venue routes were checked against the organizers' published dates and instructions. [EACL SRW](https://2027.eacl.org/calls/srw/) · [NAACL SRW](https://2027.naacl.org/calls/srw/) · [Responsible NLP guidance](https://aclrollingreview.org/responsibleNLPresearch/)
+- The authenticated Kaggle account reported the next GPU quota reset at 00:00 UTC on November 28, 2026. See STATUS.md for the Nepal-time conversion and the quota reading.
+
 Checked 2026-11-22.
 
 - HF repository metadata and revisions for the nine model candidates and substitutes are recorded in configs/models.yaml. Llama and Gemma API metadata showed manual gating. No HF credentials were present. Architecture registration in the pinned converter is source evidence, while successful artifact conversion must be logged per model. [llama.cpp pinned source](https://github.com/ggml-org/llama.cpp/tree/e300919cc704ddde3a8a8346a8714f57eeeee71b)

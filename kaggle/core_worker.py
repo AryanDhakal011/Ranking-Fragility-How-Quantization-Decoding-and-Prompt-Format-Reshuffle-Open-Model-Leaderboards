@@ -47,6 +47,15 @@ def main():
     plan, manifest = check_freeze()
     spec = json.loads(args.job.read_text(encoding="utf-8"))
     model = spec["model"]
+    benchmark = spec["benchmark"]
+    templates = spec["templates"]
+    available = {
+        cell["template"]
+        for cell in manifest
+        if (cell["model"], cell["benchmark"]) == (model, benchmark)
+    }
+    if not templates or len(set(templates)) != len(templates) or set(templates) - available:
+        parser.error("The job must select unique, registered blocks for one model and benchmark.")
     checkpoints = {
         cell["quant"]: cell["gguf_sha256"] for cell in manifest if cell["model"] == model
     }
@@ -96,6 +105,10 @@ def main():
                     "scripts/run_campaign_shard.py",
                     "--model",
                     model,
+                    "--benchmark",
+                    benchmark,
+                    "--templates",
+                    *templates,
                     "--artifacts",
                     str(artifacts),
                     "--server",

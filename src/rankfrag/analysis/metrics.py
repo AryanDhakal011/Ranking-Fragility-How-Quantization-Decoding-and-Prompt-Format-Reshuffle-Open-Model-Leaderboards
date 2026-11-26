@@ -23,15 +23,23 @@ def bootstrap_sign_table(n, interval=0.95):
     return table
 
 
-def evaluate(correctness, reference, *, replicates=2000, seed=20261122, interval=0.95):
+def evaluate(
+    correctness, reference, *, replicates=2000, seed=20261122, interval=0.95, item_counts=None
+):
     """Compute paired measures for a complete context × model × item binary tensor."""
     y = np.asarray(correctness, dtype=np.int16)
     if y.ndim != 3 or y.shape[1] < 2 or not y.shape[2] or not np.isin(y, [0, 1]).all():
         raise ValueError("Expected a binary context × model × item tensor.")
-    _contexts, models, n = y.shape
+    _contexts, models, support_size = y.shape
+    observed = np.ones(support_size, dtype=int) if item_counts is None else np.asarray(item_counts)
+    if observed.shape != (support_size,) or not np.issubdtype(observed.dtype, np.integer):
+        raise ValueError("Item counts must be aligned integers.")
+    n = int(observed.sum())
+    if n < 1 or (observed < 0).any():
+        raise ValueError("Item counts must be nonnegative with a positive total.")
     rng = np.random.default_rng(seed)
-    counts = rng.multinomial(n, np.full(n, 1 / n), size=replicates)
-    weights = np.vstack([np.ones(n, dtype=int), counts]).astype(np.float64)
+    counts = rng.multinomial(n, observed / n, size=replicates)
+    weights = np.vstack([observed, counts]).astype(np.float64)
     scores = np.einsum("ri,cmi->rcm", weights, y, optimize=True) / n
     i, j = np.array(list(combinations(range(models), 2))).T
     delta = y[:, i] - y[:, j]
@@ -55,7 +63,7 @@ def evaluate(correctness, reference, *, replicates=2000, seed=20261122, interval
     # Kendall tau-b from all pair signs. A zero denominator signals a constant ranking.
     signs = np.sign(wins - losses)
     ref_signs = signs[:, reference : reference + 1]
-    weighted = posterior_weighted_reversals(wins, losses, reference)
+    weighted = posterior_weighted_reversals(wins, losses, reference, n=n)
     tau_denominator = np.sqrt((signs != 0).sum(axis=-1) * (ref_signs != 0).sum(axis=-1))
     tau = np.divide(
         (signs * ref_signs).sum(axis=-1),
@@ -80,16 +88,22 @@ def evaluate(correctness, reference, *, replicates=2000, seed=20261122, interval
     }
 
 
-def posterior_weighted_reversals(wins, losses, reference):
+@lru_cache(maxsize=8)
+def posterior_sign_table(n):
+    counts = np.arange(n + 1, dtype=float) + 0.5
+    return betaincc(np.maximum.outer(counts, counts), np.minimum.outer(counts, counts), 0.5)
+
+
+def posterior_weighted_reversals(wins, losses, reference, *, n=None):
     """Weight reversals of the observed reference order by its posterior sign probability."""
     ref_wins = wins[:, reference : reference + 1]
     ref_losses = losses[:, reference : reference + 1]
     direction = np.sign(ref_wins - ref_losses)
     deployed = np.sign(wins - losses)
     # Jeffreys prior on the conditional odds among discordant reference items.
-    confidence = betaincc(
-        np.maximum(ref_wins, ref_losses) + 0.5, np.minimum(ref_wins, ref_losses) + 0.5, 0.5
-    )
+    if n is None:
+        n = int((ref_wins + ref_losses).max())
+    confidence = posterior_sign_table(n)[ref_wins, ref_losses]
     # A tied reference has no chosen order and contributes no weight.
     weights = np.where(direction != 0, confidence, 0.0)
     numerator = (weights * (direction * deployed == -1)).sum(axis=-1)
