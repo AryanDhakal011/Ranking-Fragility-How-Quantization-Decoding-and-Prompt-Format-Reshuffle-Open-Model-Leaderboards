@@ -38,6 +38,8 @@ def validate_grid_row(row, cell, plan, hardware_blocks, path):
             True if template == "T0" and plan.get("t0_stop_at_blank_line") else None
         ),
     }
+    if plan.get("L_rule"):
+        expected["L_rule"] = plan["L_rule"]
     if any(row.get(field) != value for field, value in expected.items()):
         raise ValueError(f"Invalid key or provenance in {path}, item {item}")
     if row.get("gpu_name") not in plan.get("gpu_names", [plan["gpu_name"]]):

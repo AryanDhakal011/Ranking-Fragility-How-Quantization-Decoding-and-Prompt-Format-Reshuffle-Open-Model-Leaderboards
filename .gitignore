@@ -16,3 +16,6 @@ output/
 kaggle/kernel-metadata.json
 *.bundle
 results/parity/
+
+reproduced/
+release/

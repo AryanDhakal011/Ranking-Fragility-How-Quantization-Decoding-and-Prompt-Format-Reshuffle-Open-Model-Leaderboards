@@ -7,27 +7,25 @@
 \ifdefined\ShortPaper\shortpapertrue\fi
 \input{generated/macros}
 \title{Does Your Leaderboard Survive the Laptop?\\
-Ranking Stability of Small Language Models Across Deployment Settings}
+Estimating Rank Stability of Small Open Models Under Quantization, Prompting and Scoring}
 \author{Research protocol draft}
 \begin{document}
 \maketitle
 \begin{abstract}
 Model leaderboards compare language models under fixed evaluation settings,
-while a deployment can change model precision, prompt format, and the
-procedure that turns an output into a score. We describe a paired study of
-whether those changes reorder the five small instruction-tuned models in our
-roster. All comparisons are conditional on that roster. A
-fixed full-precision reference and shared benchmark items make it possible
-to compare each model pair across conditions. Our primary outcome counts
-reversals only when the comparison is decisive in both the reference and the
-deployment condition. We also measure the accuracy cost of choosing the
-reference winner, decompose model-by-condition variation, and distinguish
-format rejection from errors on accepted answers. A held-out benchmark
-analysis is designed to test whether a small number of deployment probes
-improves reversal prediction over the reference margin alone. We use a
-preregistered estimation design to report effect sizes and uncertainty
-for this model roster. This protocol draft precedes the main campaign.
-Calibration and empirical results are pending.
+while deployment can change model precision, prompt format, and answer scoring.
+We use a preregistered paired estimation design to measure ranking agreement,
+reversals, and the accuracy cost of choosing the reference winner. We compare
+scoring methods against matched references and measure item-level agreement
+and aggregate accuracy under CPU--GPU and repeated GPU diagnostics.
+In the headline deployment, Kendall's \(\tau_b\) is \tauHeadline{}
+(95\% interval \tauHeadlineLo{} to \tauHeadlineHi{}) and leaderboard-choice
+regret is \regretHeadline{} (\regretHeadlineLo{} to \regretHeadlineHi{}).
+The paired scoring contrast
+is \scoringContrast{}. The conclusions are conditional on five small
+instruction-tuned models, their F16, Q8\_0, Q4\_K\_M and Q3\_K\_M GGUF
+checkpoints from llama.cpp without an importance matrix, the selected
+templates and English multiple-choice subsets, and one GPU backend.
 \end{abstract}
 
 \section{Introduction}
@@ -38,12 +36,15 @@ the chosen model with a quantized checkpoint, its chat template, and a
 generative response parser. Good accuracy under either setup is compatible
 with disagreement over which model to deploy.
 
-We ask how often clear comparisons change direction across deployment
-settings and how much accuracy the reference winner leaves on the table.
-We evaluate quantization, prompting, and scoring on shared items so we can
-track the same comparisons across settings. The study also evaluates whether
-a small set of deployment probes helps identify fragile comparisons on a held-out
-benchmark.
+We use shared items to track model comparisons across quantization,
+prompting, and scoring settings. We contribute a noise-aware rank
+measurement protocol, roster-conditional estimates of deployment stability,
+matched-reference scoring comparisons, and measurements of backend and
+slot-count agreement. A methodological appendix documents the calibration
+failure of a reversal-count testing procedure. Our scope is five small
+instruction-tuned models, four llama.cpp GGUF precisions (F16, Q8\_0,
+Q4\_K\_M and Q3\_K\_M) without an importance matrix, the selected prompts
+and benchmark subsets, and a single GPU backend.
 
 \section{Related work}
 \citet{sclar2024format} study meaning-preserving prompt formatting.
@@ -107,11 +108,15 @@ the campaign. Native prompting includes raw-text and model-specific
 chat-wrapped forms. Multiple-choice arms use constrained greedy letter
 selection and a shared free-generation output evaluated by strict and
 lenient parsers. The two generative scores isolate a parser contrast.
-Constrained versus generative scores also change the decoding procedure and,
-in some templates, the assistant-turn prefix. The reference therefore
-operationalizes a fixed evaluation setup.
+Constrained scoring uses one token whose decoded form is a complete
+answer letter. Constrained versus generative scores also change the
+decoding procedure and, in some templates, the assistant-turn prefix.
+We estimate scoring contrasts by comparing each method against its own
+full-precision canonical reference. The shared constrained reference
+supports a separate leaderboard-practice comparison. The range across
+reference choices describes sensitivity of the contrast.
 
-The planned confirmatory benchmarks are MMLU \citep{hendrycks2020mmlu},
+The registered core benchmarks are MMLU \citep{hendrycks2020mmlu},
 ARC-Challenge \citep{clark2018arc}, and HellaSwag \citep{zellers2019hellaswag}.
 GSM8K \citep{cobbe2021gsm} is reserved for exploratory evaluation.
 The same ordered set of items is used
@@ -130,12 +135,13 @@ outputs and record strict rejection and recovery. Parseable errors and
 format rejection are observable response categories. This setup does not
 identify changes in latent knowledge.
 
-The probe analysis will compare a regularized logistic model trained on
-reference and probe features with reference-only baselines. Benchmarks are
-held out during scoring. Folds without both outcome classes cannot estimate
-AUROC. A separate exploratory analysis will compare rankings computed from
-small configuration samples with the average-accuracy ranking over the
-observed configurations.
+We use paired item resampling to quantify uncertainty conditional on the
+roster. We recompute model selection, pair directions, and decisiveness
+in each resample and report how often estimates are undefined. Coverage
+simulations assess the resulting percentile intervals under pilot-fitted
+data generation. Intervals that miss the prespecified coverage range are
+reported as approximate. The matched-reference scoring contrast is a
+descriptive point estimate with a sensitivity range across reference choices.
 
 \section{Results}
 \textbf{Protocol draft.} The main campaign is pending.
@@ -143,8 +149,7 @@ The headline condition's decisive-pair reversal rate is \dprrHeadline{},
 with a posterior-weighted reversal rate of \weightedHeadline{},
 Kendall's \(\tau_b\) of \tauHeadline{}, accuracy regret of
 \regretHeadline{}, and top-choice agreement of \topHeadline{}.
-The paired answer-scoring contrast is \scoringContrast{} and the
-held-out predictor's discrimination gain is \predictorGain{}.
+The paired answer-scoring contrast is \scoringContrast{}.
 We report benchmark-specific denominators and uncertainty alongside
 the pooled summaries.
 
@@ -169,17 +174,18 @@ We report these measurements alongside quantization effects and
 describe conclusions conditional on the registered GPU setup.
 
 \section{Limitations}
-The selected subsets, small instruction-tuned checkpoints, English-language
-benchmarks, fixed templates and GGUF settings bound the study's scope.
-The five-model roster yields ten distinct pairs per benchmark. Pairs share
-models and benchmark items, and the results describe comparisons among these
-checkpoints.
-MMLU subject balancing defines a particular mixture of tasks. Item-level
-uncertainty conditions on the selected models and deployment settings.
-Public benchmark contamination and parser ambiguity can influence
-measurements. Greedy batching and CPU/GPU numerical differences require
-empirical validation. A small number of decisive comparisons or reversals
-limits what the study can say about robustness and prediction.
+This study covers five instruction-tuned models of 1.7--4B parameters,
+four self-quantized llama.cpp GGUF precisions including F16 and Q3\_K\_M,
+our selected prompt templates, and subsets of zero-shot English
+multiple-choice benchmarks. Quantization uses no importance matrix.
+Estimates condition on the roster and the registered GPU backend.
+CPU--GPU disagreement is measured separately. MMLU subject balancing
+defines a particular task mixture. Contamination may affect observed
+performance, and the estimates describe relative stability in this
+design. The lenient parser can misidentify the intended answer.
+Undefined comparisons and imperfect simulated coverage limit interval
+interpretation. The design estimates effect sizes and uses no
+hypothesis tests.
 
 \section{Responsible research}
 The study uses existing public benchmark items and open-weight checkpoints.

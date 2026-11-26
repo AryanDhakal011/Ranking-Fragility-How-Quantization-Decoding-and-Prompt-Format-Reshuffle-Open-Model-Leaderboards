@@ -124,6 +124,14 @@ def main():
     args = parser.parse_args()
     args.out.mkdir(parents=True, exist_ok=False)
     registry = json.loads(Path("configs/artifacts.json").read_text(encoding="utf-8"))["models"]
+    grammar = json.loads(
+        one_file(args.calibration, "rankfrag-letter-token-validation.json").read_text(
+            encoding="utf-8"
+        )
+    )
+    matches = sum(row["actual"] == row["expected"] for row in grammar)
+    if len(grammar) < 100 or matches / len(grammar) < 0.99:
+        raise ValueError("The CUDA single-token choices did not meet the raw-logit agreement gate.")
     measured = json.loads(
         one_file(args.calibration, "rankfrag-artifact-records.json").read_text(encoding="utf-8")
     )
@@ -210,6 +218,7 @@ def main():
             / 3600
         )
     report = {
+        "letter_token_validation": {"matches": matches, "n": len(grammar)},
         "parity": result,
         "repeat_passed": min(result["one_slot_repeat"]["agreement"].values()) >= 0.98,
         "stop": {

@@ -1,4 +1,7 @@
 import argparse
+import json
+import math
+import random
 import re
 import time
 from pathlib import Path
@@ -7,7 +10,7 @@ import yaml
 
 from rankfrag.data import DATASETS, load_items
 from rankfrag.design import check_freeze, file_sha256, read_subset
-from rankfrag.runner import run_cell
+from rankfrag.runner import run_cell, score_item
 from rankfrag.server import engine
 from rankfrag.templates import GSM_TEMPLATES, MC_TEMPLATES
 
@@ -79,7 +82,9 @@ if args.partition == "core":
         "gpu_names", [plan["gpu_name"]]
     ):
         parser.error("Core execution must use the registered CUDA backend, GPU and slot count.")
-    if not (args.gpu_driver and args.gpu_driver.strip() and args.session_id and args.session_id.strip()):
+    if not (
+        args.gpu_driver and args.gpu_driver.strip() and args.session_id and args.session_id.strip()
+    ):
         parser.error("Record the actual GPU driver and session ID for core execution.")
     manifest = {
         (row["benchmark"], row["template"]): row
@@ -157,5 +162,29 @@ with engine(
             deadline,
         )
         print(f"{path}: {complete}/{expected}", flush=True)
+        if args.partition == "core" and complete == expected:
+            source_rows = {
+                row["item_id"]: row
+                for row in map(json.loads, path.read_text(encoding="utf-8").splitlines())
+            }
+            seed = f"{plan['seed']}|{args.model}|{args.quant}|{bench}|{template}"
+            sampled = random.Random(seed).sample(indexed[bench], math.ceil(0.02 * expected))
+            methods = ("L_pred", "strict_pred", "lenient_pred")
+            matches = dict.fromkeys(methods, 0)
+            for item in sampled:
+                replay = score_item(
+                    server, model, args.quant, bench, template, item, cell_metadata, 0
+                )
+                original = source_rows[item.item_id]
+                for method in methods:
+                    matches[method] += int(replay[method] == original[method])
+            report = {
+                "session_id": args.session_id,
+                "source_sha256": file_sha256(path),
+                "item_ids": [item.item_id for item in sampled],
+                "matching_predictions": matches,
+            }
+            target = path.with_suffix(".replay.json")
+            target.write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
         if time.monotonic() >= deadline:
             break

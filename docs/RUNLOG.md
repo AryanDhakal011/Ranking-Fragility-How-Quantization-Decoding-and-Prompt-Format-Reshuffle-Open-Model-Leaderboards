@@ -64,3 +64,7 @@
 
 - The two private prereq notebooks stopped on invalid constrained answers at Q3_K_M. The saved Kaggle logs identify Qwen3-1.7B and SmolLM2-1.7B, and a replay with the same checkpoints on the pinned CPU engine reproduced a standalone space token on both flagged items. The character grammar admitted a space as an unfinished answer, which exceeds the one-token scoring definition. Constraining to verified token IDs returned complete letters on both items.
 - Recovered the legacy Qwen pilot archive and reserve before resubmission. The new private combined job rebuilds one CUDA runtime, runs fresh pilots using the corrected scoring rule, and writes validation and timing artifacts. Legacy outputs remain separate. No core items ran.
+
+### Corrected pilot (November 26, 2026)
+
+The private replacement is `rankfrag-private-v13-pilot/1`. It uses a single pinned CUDA build and recomputes the five-model and stop pilots under the same token-ID rule. The source bundle was downloaded from Kaggle and matched the uploaded SHA-256. The notebook asserts the exact source commit. The corrected CPU check matched the maximum accepted pre-sampling logit for 100 of 100 pilot examples. An earlier validator differed on two examples when it evaluated logits in a separate request with a different prompt-cache history. The repeated local computation showed that cache reuse changes logits and that disabling reuse in both calls preserved agreement on the affected items. The revised validator extracts unmasked logits from the same request. GPU validation is pending.

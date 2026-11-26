@@ -65,3 +65,11 @@ Replacing the centered bootstrap p-value with the simultaneous direction test, w
 ```powershell
 .venv/Scripts/python.exe scripts/simulate_inference.py --h3-paired --seed 20261125
 ```
+
+## v1.3 descriptive estimand checks
+
+The independent context-noise generator used shared item difficulty, identical latent model ability across conditions, and 1,000 trials per benchmark at the planned core counts. Strict-minus-constrained DPRR bias ranged from −0.006 to +0.003 percentage points across matched references, and tau-b bias ranged from −0.001 to +0.002. A stress scenario sharing 70% of scoring noise within each scorer shifted fixed-reference weighted reversal by +0.15 to +0.44 percentage points. The matched-reference values ranged from −0.10 to +0.27 points.
+
+The unequal-margin scenario retained equal population reversal rates. Strict-minus-constrained operational DPRR averaged +5.69 to +5.71 percentage points across benchmarks for both reference policies. The tau-b contrast averaged −0.035 to −0.032 despite equal population tau. References matched by scoring method address scorer-specific reference sharing. These simulations show that unequal detection of narrow versus wide margins persists after matching. The preregistration uses matched-reference scoring point contrasts with a sensitivity range across reference policies. It assigns no interval to those contrasts.
+
+The two JSONL records in results/calibration use seed 20261135. Run scripts/check_estimand_bias_v13.py with and without --offset-only to regenerate them. The cases characterize estimand behavior before the core evaluation.

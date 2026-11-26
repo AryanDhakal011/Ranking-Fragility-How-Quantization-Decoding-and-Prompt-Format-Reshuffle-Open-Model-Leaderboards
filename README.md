@@ -1,9 +1,15 @@
 # Ranking Fragility
 
-A research project on whether small language-model comparisons survive changes in deployment precision, prompt format and answer scoring. See [current status](STATUS.md), [literature audit](docs/NOVELTY_AUDIT.md), [calibration record](docs/CALIBRATION.md), [registration draft](prereg/DRAFT.md), and [manuscript source](paper/main.tex).
+This paired estimation study measures rank changes among five open-weight models across GGUF precision, prompt template, and answer scoring. See [study status](STATUS.md), [calibration](docs/CALIBRATION.md), and the [registration draft](prereg/DRAFT.md).
 
-The repository contains benchmark subset builders, prompt and answer parsers, private Kaggle workers, analysis and release tooling. Start with [setup](docs/SETUP.md). Local validation covers the five-model, 20-checkpoint roster and synthetic planted effects.
+## Quickstart
 
-The main campaign requires a matching public GitHub tag and published Zenodo snapshot. See the [author checklist](HUMAN_TODO.md) for publication account actions. The protocol drafts use placeholders for pending empirical results.
+Create a Python 3.13 environment, synchronize [requirements.lock](requirements.lock), and run `make test`. The [setup guide](docs/SETUP.md) describes how to rebuild benchmark item lists and GGUF artifacts from their original sources.
 
-After analysis, regenerate the paper figure and macros with `python scripts/make_paper_assets.py --processed results/processed`. This command uses the processed estimates and the audited calibration summaries under `results/calibration`.
+Once results are archived, unpack the release as `release/` alongside this README. Run `make reproduce` from a clone that includes the public preregistration tag. This reads the per-item parsed results, checks their provenance against the registered design, and regenerates analysis tables, figures and manuscript macros in `reproduced/`. Use `RELEASE=/path/to/release` to select another release directory.
+
+The public release will contain item IDs and parsed per-item outputs. Free-text generations, checkpoint weights and benchmark question text remain private. Code is available under the [MIT license](LICENSE). The derived results will carry [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+
+## Registration and publication
+
+The core runner requires a public GitHub release tagged `prereg-v1` and the corresponding verified Zenodo archive. [HUMAN_TODO.md](HUMAN_TODO.md) lists the author account steps. The manuscript draft uses placeholders for results that depend on the core evaluation.

@@ -19,4 +19,4 @@ For a pinned CPU smoke artifact, download [Qwen2.5 0.5B Q4_K_M](https://huggingf
 .venv/Scripts/python.exe scripts/smoke_cpu.py --server .local/llama-cpu/llama-server.exe --gguf .local/smoke/qwen-smoke.gguf
 ```
 
-Use kaggle/build_llama.sh from a private Kaggle GPU notebook to build the identical source commit with CUDA. Read HUMAN_TODO.md for the required account setup and verify the session quota before calibration. The GPU runner, artifact uploads and quota have not been validated against an authenticated Kaggle session.
+Use kaggle/build_llama.sh from a private Kaggle GPU notebook to build the identical source commit with CUDA. Read HUMAN_TODO.md for the required account setup and verify the session quota before calibration. The authenticated Kaggle workflow has reproduced the pinned runtime and checkpoints and recorded full CUDA offload. Check the latest audit and remaining quota before requesting a new session.

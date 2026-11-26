@@ -2,5 +2,6 @@
 backend: cuda
 slots: 1
 gpu_name: Tesla T4
+L_rule: letter_token_ids_v1
 stop_rule: null
 mc_generation_cap: null

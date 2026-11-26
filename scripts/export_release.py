@@ -20,6 +20,7 @@ FIELDS = (
     "seed",
     "gold",
     "L_pred",
+    "L_rule",
     "strict_pred",
     "lenient_pred",
     "L_correct",
@@ -29,6 +30,7 @@ FIELDS = (
     "truncated",
     "residual_think",
     "llamacpp_commit",
+    "timestamp",
     "backend",
     "gpu_name",
     "gpu_driver",
@@ -67,6 +69,10 @@ def export(args):
     (args.out / "quality-reviews.json").write_text(
         json.dumps(adjusted_reviews, indent=2) + "\n", encoding="utf-8"
     )
+    if Path("results/calibration").is_dir():
+        shutil.copytree("results/calibration", args.out / "calibration")
+    if Path("results/processed").is_dir():
+        shutil.copytree("results/processed", args.out / "processed")
     for name in FROZEN_PATHS:
         source = Path(name)
         if source.is_file():

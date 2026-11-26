@@ -1,0 +1,11 @@
+{
+  "study_seed": 20261122,
+  "python": "3.13",
+  "python_lock": "requirements.lock",
+  "conversion_lock": "requirements-conversion.lock",
+  "llama_cpp_commit": "e300919cc704ddde3a8a8346a8714f57eeeee71b",
+  "gpu_backend": "CUDA",
+  "gpu": "Tesla T4",
+  "slots": 1,
+  "note": "Each released campaign row records the observed GPU, driver, and session. The archived preregistration identifies the exact study source."
+}

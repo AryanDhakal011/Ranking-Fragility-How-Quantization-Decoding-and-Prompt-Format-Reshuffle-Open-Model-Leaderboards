@@ -21,7 +21,9 @@ def restore(path, raw, model):
                 name.is_absolute()
                 or ".." in name.parts
                 or not name.is_relative_to(Path(model))
-                or name.suffix not in {".jsonl", ".log"}
+                or (
+                    name.suffix not in {".jsonl", ".log"} and not name.name.endswith(".replay.json")
+                )
             ):
                 raise ValueError(f"Unexpected resume archive member {entry.filename}")
             dest = raw / name
@@ -42,7 +44,7 @@ def main():
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--resume", type=Path)
     args = parser.parse_args()
-    _plan, manifest = check_freeze()
+    plan, manifest = check_freeze()
     spec = json.loads(args.job.read_text(encoding="utf-8"))
     model = spec["model"]
     checkpoints = {
@@ -114,12 +116,36 @@ def main():
                     text=True,
                     check=False,
                 )
+                replay_counts = dict.fromkeys(plan["replay_min_agreement"], 0)
+                sample_size = 0
+                for report in (raw / model).rglob("*.replay.json"):
+                    replay = json.loads(report.read_text(encoding="utf-8"))
+                    if replay["session_id"] != session_id:
+                        continue
+                    source = report.with_suffix("").with_suffix(".jsonl")
+                    if file_sha256(source) != replay["source_sha256"]:
+                        raise ValueError(f"Replay report is out of sync: {report}")
+                    sample_size += len(replay["item_ids"])
+                    for method in replay_counts:
+                        replay_counts[method] += replay["matching_predictions"][method]
+                agreement = (
+                    {method: count / sample_size for method, count in replay_counts.items()}
+                    if sample_size
+                    else {}
+                )
                 (args.output / f"{base.name}-operations.json").write_text(
                     json.dumps(
                         {
                             "session_id": session_id,
                             "model": model,
                             "audit_exit_code": integrity.returncode,
+                            "replay_items": sample_size,
+                            "replay_agreement": agreement,
+                            "below_calibration": [
+                                method
+                                for method, fraction in agreement.items()
+                                if fraction < plan["replay_min_agreement"][method]
+                            ],
                             "stdout": integrity.stdout,
                             "stderr": integrity.stderr,
                         },

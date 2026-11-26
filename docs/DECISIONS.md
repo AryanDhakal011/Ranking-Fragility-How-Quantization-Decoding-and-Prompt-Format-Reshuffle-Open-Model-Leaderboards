@@ -51,3 +51,5 @@
 ### One-token scoring correction
 
 The pre-freeze pilots reproduced a whitespace-only answer under the character-level optional-space grammar. Rule `letter_token_ids_v1` uses IDs whose single-token decoded form is one of A, B, C, or D, with an optional accompanying leading space allowed where the template permits it. The guarded-stop and throughput audits rerun under that rule. The updated repeat compares two corrected one-slot runs and retains the earlier-run comparison separately.
+
+- Working manuscript title selected under v1.3 is “Does Your Leaderboard Survive the Laptop? Estimating Rank Stability of Small Open Models Under Quantization, Prompting and Scoring”. Both ACL-format drafts use estimation language and generated placeholders for the pending core outcomes.

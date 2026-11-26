@@ -39,21 +39,21 @@ with engine(
             rendered = server.render(prompt, model.get("no_think"))
             tokens = server.tokens(rendered + prompt.constrained_suffix, chat=prompt.chat)
             grammar = server.letter_grammar(prompt.letter_choices)
-            selected = server.complete(tokens, limit=1, slot=0, grammar=grammar)
             expected = None
             for top_k in (128, 1024, 8192):
-                raw = server.post(
+                selected = server.post(
                     "/completion",
                     prompt=tokens,
                     n_predict=1,
                     id_slot=0,
                     n_probs=top_k,
                     post_sampling_probs=False,
-                    temperature=-1,
+                    temperature=0,
+                    grammar=grammar,
                     cache_prompt=True,
                     return_tokens=True,
                 )
-                ranked = raw["completion_probabilities"][0]["top_logprobs"]
+                ranked = selected["completion_probabilities"][0]["top_logprobs"]
                 expected = next(
                     (
                         candidate["token"].strip()

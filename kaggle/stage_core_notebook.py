@@ -28,6 +28,35 @@ def main():
         marker,
         marker + '\nrun(py, "-c", "from rankfrag.design import check_freeze; check_freeze()")',
     )
+    setup = (
+        setup[: setup.index("archives = list(")]
+        + """archives = list(inputs.rglob("rankfrag-cuda-t4-runtime.tgz"))
+if len(archives) > 1:
+    raise ValueError("Attach at most one private pinned CUDA runtime.")
+if archives:
+    engine = work / "engine"
+    engine.mkdir()
+    old_library_path = os.environ.get("LD_LIBRARY_PATH", "")
+    try:
+        run("tar", "-C", engine, "-xzf", archives[0])
+        os.environ["LD_LIBRARY_PATH"] = os.pathsep.join(
+            part for part in (str(engine), os.environ.get("LD_LIBRARY_PATH")) if part
+        )
+        run(engine / "llama-server", "--version")
+        run("git", "init", llama)
+        run("git", "-C", llama, "remote", "add", "origin", "https://github.com/ggml-org/llama.cpp.git")
+        run("git", "-C", llama, "fetch", "--depth=1", "origin", revision)
+        run("git", "-C", llama, "checkout", "--detach", "FETCH_HEAD")
+    except subprocess.CalledProcessError:
+        os.environ["LD_LIBRARY_PATH"] = old_library_path
+        print("Cached runtime initialization failed. Build the pinned revision.")
+        run("bash", "kaggle/build_llama.sh", llama)
+        engine = llama / "build/bin"
+else:
+    run("bash", "kaggle/build_llama.sh", llama)
+    engine = llama / "build/bin"
+"""
+    )
     capture = """jobs = list(inputs.rglob("rankfrag-job.json"))
 if len(jobs) != 1:
     raise ValueError("Attach one private rankfrag-job.json.")

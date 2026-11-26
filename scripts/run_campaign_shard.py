@@ -59,9 +59,6 @@ def main():
         if set(quants) != {"F16", "Q8_0", "Q4_K_M", "Q3_K_M"} or len(quants) != 4:
             raise ValueError(f"Incomplete quantization block: {model}, {benchmark}, {template}")
         minutes_left = (deadline - time.monotonic()) / 60
-        if minutes_left <= 0:
-            print("Session time limit reached before starting the next block.", flush=True)
-            return
         paths = [
             Path("results/raw") / model / quant / benchmark / f"{template}__greedy.jsonl"
             for quant in quants
@@ -70,6 +67,9 @@ def main():
         counts = [len(path.read_bytes().splitlines()) if path.exists() else 0 for path in paths]
         if all(count == expected for count in counts):
             continue
+        if minutes_left < plan.get("minimum_block_minutes", {}).get(benchmark, 0):
+            print("Session reserve reached before starting the next block.", flush=True)
+            return
         if any(counts):
             raise RuntimeError(f"Quarantine the incomplete block before rerunning: {paths}")
         for quant, path in zip(quants, paths, strict=True):
@@ -79,19 +79,32 @@ def main():
             gguf = args.artifacts / model / f"{quant}.gguf"
             launch_cell(
                 [
-                    "--partition", "core",
-                    "--model", model,
-                    "--quant", quant,
-                    "--gguf", str(gguf),
-                    "--server", str(args.server),
-                    "--backend", "cuda",
-                    "--gpu-name", gpu_name,
-                    "--gpu-driver", driver,
-                    "--session-id", args.session_id,
-                    "--slots", str(plan["slots"]),
-                    "--benchmarks", benchmark,
-                    "--templates", template,
-                    "--max-minutes", str(minutes_left),
+                    "--partition",
+                    "core",
+                    "--model",
+                    model,
+                    "--quant",
+                    quant,
+                    "--gguf",
+                    str(gguf),
+                    "--server",
+                    str(args.server),
+                    "--backend",
+                    "cuda",
+                    "--gpu-name",
+                    gpu_name,
+                    "--gpu-driver",
+                    driver,
+                    "--session-id",
+                    args.session_id,
+                    "--slots",
+                    str(plan["slots"]),
+                    "--benchmarks",
+                    benchmark,
+                    "--templates",
+                    template,
+                    "--max-minutes",
+                    str(minutes_left),
                 ]
             )
             if not path.exists() or len(path.read_bytes().splitlines()) != expected:

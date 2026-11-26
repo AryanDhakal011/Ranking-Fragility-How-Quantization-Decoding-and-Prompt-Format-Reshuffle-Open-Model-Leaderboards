@@ -97,14 +97,13 @@ def coverage(support, n, trials, replicates, seed):
             if record["finite_intervals"] and truth[metric] is not None
             else None
         )
+        unconditional = record["covered"] / trials if truth[metric] is not None else None
         yield {
             "metric": metric,
             "truth": truth[metric],
             "coverage_given_defined": conditional,
-            "coverage_all_trials": record["covered"] / trials
-            if truth[metric] is not None
-            else None,
-            "nominal_band_met": conditional is not None and 0.92 <= conditional <= 0.98,
+            "coverage_all_trials": unconditional,
+            "nominal_band_met": unconditional is not None and 0.92 <= unconditional <= 0.98,
             "undefined_draw_fraction": record["dropped_draws"] / (trials * replicates),
             **record,
         }

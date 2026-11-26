@@ -1,4 +1,7 @@
 PYTHON ?= python
+RELEASE ?= release
+REPRODUCED ?= reproduced
+export PYTHONPATH := src
 
 .PHONY: test draft-assets reproduce
 
@@ -9,4 +12,5 @@ draft-assets:
 	$(PYTHON) scripts/make_paper_assets.py
 
 reproduce:
-	$(PYTHON) scripts/make_paper_assets.py --final
+	$(PYTHON) scripts/run_analysis.py --raw "$(RELEASE)/parsed-results" --quality-reviews "$(RELEASE)/quality-reviews.json" --out "$(REPRODUCED)/processed"
+	$(PYTHON) scripts/make_paper_assets.py --final --processed "$(REPRODUCED)/processed" --out "$(REPRODUCED)/paper" --parity-audit "$(RELEASE)/calibration/parity.json" --audit "$(RELEASE)/calibration/audit-v13.json" --coverage "$(RELEASE)/calibration/interval-coverage-v13.jsonl"

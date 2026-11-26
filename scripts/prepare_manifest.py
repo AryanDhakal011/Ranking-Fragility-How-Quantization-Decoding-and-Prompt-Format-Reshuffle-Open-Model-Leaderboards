@@ -95,12 +95,15 @@ with manifest.open("w", newline="", encoding="utf-8") as stream:
     writer.writerows(rows)
 plan = {
     "hardware_blocking": True,
+    "L_rule": design.get("L_rule"),
     "stop_rule": design.get("stop_rule"),
     "mc_generation_cap": design.get("mc_generation_cap"),
     "decisiveness_interval": design.get("decisiveness_interval"),
     "study_mode": design.get("study_mode"),
     "primary_rank_estimands": design.get("primary_rank_estimands"),
     "budget_cuts": design.get("budget_cuts", []),
+    "replay_min_agreement": design.get("replay_min_agreement", {}),
+    "minimum_block_minutes": design.get("minimum_block_minutes", {}),
     "t0_stop_at_blank_line": t0_stop,
     "gpu_name": design["gpu_name"],
     "slots": design["slots"],

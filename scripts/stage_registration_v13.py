@@ -7,7 +7,7 @@ from pathlib import Path
 import yaml
 
 from rankfrag.budget import budget_scope
-from rankfrag.design import file_sha256
+from rankfrag.design import file_sha256, read_subset
 
 BENCHMARKS = ("mmlu", "arc", "hellaswag")
 QUANTS = ("F16", "Q8_0", "Q4_K_M", "Q3_K_M")
@@ -100,6 +100,7 @@ def main():
         "backend": "cuda",
         "slots": 1,
         "gpu_name": "Tesla T4",
+        "L_rule": "letter_token_ids_v1",
         "stop_rule": selected,
         "mc_generation_cap": stop["cap"],
     }
@@ -109,6 +110,16 @@ def main():
         "study_mode": "estimation",
         "primary_rank_estimands": primary,
         "budget_cuts": cuts,
+        "replay_min_agreement": audit["parity"]["one_slot_repeat"]["agreement"],
+        "minimum_block_minutes": {
+            bench: 60
+            * 1.25
+            * audit["projected_inference_gpu_hours"][bench]
+            / (len(models) * len(TEMPLATES))
+            * sizes[bench]
+            / len(read_subset(bench, "core"))
+            for bench in sizes
+        },
         "models": models,
         "benchmarks": {
             bench: {
