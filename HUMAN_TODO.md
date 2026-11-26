@@ -4,7 +4,7 @@
 
 - [x] Author created the public GitHub repository and enabled it in Zenodo.
 - [x] Author chose Zenodo for the manuscript preprint in place of arXiv.
-- [ ] Codex verifies the preregistration release and its matching Zenodo DOI.
+- [x] Codex verified the preregistration release and its matching Zenodo DOI.
 
 ## Local setup
 

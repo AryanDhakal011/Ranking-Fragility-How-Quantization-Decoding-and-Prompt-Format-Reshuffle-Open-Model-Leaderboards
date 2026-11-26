@@ -20,3 +20,5 @@ For a pinned CPU smoke artifact, download [Qwen2.5 0.5B Q4_K_M](https://huggingf
 ```
 
 Use kaggle/build_llama.sh from a private Kaggle GPU notebook to build the identical source commit with CUDA. Read HUMAN_TODO.md for the required account setup and verify the session quota before calibration. The authenticated Kaggle workflow has reproduced the pinned runtime and checkpoints and recorded full CUDA offload. Check the latest audit and remaining quota before requesting a new session.
+
+In a fresh Windows clone, set `git config --local core.autocrlf input` and `$env:PYTHONUTF8 = "1"` before verifying the Zenodo archive. This preserves the tagged newline bytes for archive comparison and reads the registered protocol as UTF-8. [Evidence checksums](EVIDENCE_HASHES.md)
