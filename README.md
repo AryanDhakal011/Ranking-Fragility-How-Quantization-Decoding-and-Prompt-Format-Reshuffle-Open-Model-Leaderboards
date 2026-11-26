@@ -1,0 +1,2 @@
+# Ranking-Fragility-How-Quantization-Decoding-and-Prompt-Format-Reshuffle-Open-Model-Leaderboards
+Leaderboards report one number per model under one configuration. Practitioners then run quantized GGUF versions on laptops with different prompts and decoding settings. We measure how often the ranking you'd choose from a leaderboard is wrong in the setting you'd deploy in, and give a practical protocol for knowing when a comparison can be trusted
