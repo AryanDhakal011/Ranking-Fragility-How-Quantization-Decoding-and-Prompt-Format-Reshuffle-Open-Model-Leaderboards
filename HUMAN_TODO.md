@@ -3,7 +3,8 @@
 ## Accounts and credentials
 
 - [x] Kaggle account signed in and phone verified. Local CLI authentication and private GPU submission verified. The account reported a 30-hour GPU allocation.
-- [ ] Create a public GitHub repository for the preregistration and send its URL. Sign in to Zenodo with GitHub and enable that repository in Zenodo. An OSF registration is optional.
+- [ ] Create the public GitHub repository and send its URL.
+- [ ] Sign in to Zenodo with GitHub and enable that repository in Zenodo's GitHub settings before the preregistration release.
 - [ ] Start the [arXiv cs.CL endorsement request](https://info.arxiv.org/help/endorsement.html) now if required.
 
 ## Local setup
@@ -15,5 +16,7 @@
 ## Author-only decisions
 
 - [ ] Confirm authorship, affiliations and acknowledgments.
-- [ ] Before submission, read the complete manuscript and Defense Pack and approve the AI-assistance disclosure.
-- [ ] Choose the venue, approve the public release and submit the manuscript.
+- [ ] Read the manuscript, claims ledger and Defense Pack. Initial the verified rows in CLAIMS.md.
+- [ ] Approve the AI-assistance disclosure against the venue's current policy.
+- [ ] Create any author accounts needed by the chosen venue, submit, and then post to arXiv when venue policy permits.
+- [ ] Approve the final public Zenodo release.

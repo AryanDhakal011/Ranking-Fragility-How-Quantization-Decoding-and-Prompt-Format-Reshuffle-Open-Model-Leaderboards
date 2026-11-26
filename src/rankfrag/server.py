@@ -26,6 +26,7 @@ def cuda_offloaded_layers(log_text):
 class Server:
     def __init__(self, client: httpx.Client):
         self.client = client
+        self._letter_grammars = {}
 
     def post(self, route, **payload):
         response = self.client.post(route, json=payload)
@@ -50,6 +51,22 @@ class Server:
         return self.post("/tokenize", content=content, add_special=not chat, parse_special=chat)[
             "tokens"
         ]
+
+    def letter_grammar(self, choices):
+        if choices in self._letter_grammars:
+            return self._letter_grammars[choices]
+        token_ids = {}
+        for choice in choices:
+            tokens = self.post(
+                "/tokenize", content=choice, add_special=False, parse_special=False
+            )["tokens"]
+            if len(tokens) == 1 and self.post("/detokenize", tokens=tokens)["content"] == choice:
+                token_ids[choice] = tokens[0]
+        if {choice.strip() for choice in token_ids} != set("ABCD"):
+            raise ValueError(f"Missing single-token answer choices: {token_ids}")
+        grammar = "root ::= " + " | ".join(f"<[{token}]>" for token in token_ids.values())
+        self._letter_grammars[choices] = grammar
+        return grammar
 
     def complete(
         self, tokens, *, limit, slot, stop=(), grammar=None, seed=20261122, mc_stop_rule=None

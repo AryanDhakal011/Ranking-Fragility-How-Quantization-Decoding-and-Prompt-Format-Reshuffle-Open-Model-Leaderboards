@@ -1,6 +1,5 @@
 import argparse
 import json
-import re
 from pathlib import Path
 
 import yaml
@@ -39,8 +38,8 @@ with engine(
             prompt = build_prompt(indexed[key], template, model.get("no_think"))
             rendered = server.render(prompt, model.get("no_think"))
             tokens = server.tokens(rendered + prompt.constrained_suffix, chat=prompt.chat)
-            selected = server.complete(tokens, limit=1, slot=0, grammar=prompt.grammar)
-            allowed = re.compile(r"[A-D]" if template == "T2" else r" ?[A-D]")
+            grammar = server.letter_grammar(prompt.letter_choices)
+            selected = server.complete(tokens, limit=1, slot=0, grammar=grammar)
             expected = None
             for top_k in (128, 1024, 8192):
                 raw = server.post(
@@ -59,7 +58,7 @@ with engine(
                     (
                         candidate["token"].strip()
                         for candidate in ranked
-                        if allowed.fullmatch(candidate["token"])
+                        if candidate["token"] in prompt.letter_choices
                     ),
                     None,
                 )

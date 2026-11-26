@@ -27,13 +27,14 @@ def score_item(server, model, quant, benchmark, template, item, metadata, slot):
     if len(g_tokens) + limit > 2048:
         raise ValueError(f"{item.item_id} exceeds slot context")
     l_pred = None
-    if prompt.grammar:
+    if prompt.letter_choices:
         l_tokens = (
             server.tokens(rendered + prompt.constrained_suffix, chat=prompt.chat)
             if prompt.constrained_suffix
             else g_tokens
         )
-        l_result = server.complete(l_tokens, limit=1, slot=slot, grammar=prompt.grammar)
+        grammar = server.letter_grammar(prompt.letter_choices)
+        l_result = server.complete(l_tokens, limit=1, slot=slot, grammar=grammar)
         l_pred = l_result["content"].strip()
         if l_pred not in ("A", "B", "C", "D"):
             raise ValueError(f"Invalid constrained result for {item.item_id}: {l_pred!r}")
@@ -66,7 +67,8 @@ def score_item(server, model, quant, benchmark, template, item, metadata, slot):
         "seed": None,
         "gold": item.gold,
         "L_pred": l_pred,
-        "L_correct": l_pred == gold if prompt.grammar else None,
+        "L_rule": "letter_token_ids_v1" if prompt.letter_choices else None,
+        "L_correct": l_pred == gold if prompt.letter_choices else None,
         "gen_text": text,
         "gen_tokens": gen["tokens_predicted"],
         "finish_reason": "length" if length_stop else "stop",

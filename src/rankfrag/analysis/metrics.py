@@ -100,7 +100,7 @@ def posterior_weighted_reversals(wins, losses, reference):
 
 
 def bounds(values):
-    valid = np.asarray(values)
+    valid = np.asarray(values, dtype=float)
     valid = valid[np.isfinite(valid)]
     if not len(valid):
         return np.nan, np.nan

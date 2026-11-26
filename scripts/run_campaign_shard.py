@@ -1,5 +1,6 @@
 import argparse
 import random
+import runpy
 import subprocess
 import sys
 import time
@@ -7,6 +8,16 @@ from collections import defaultdict
 from pathlib import Path
 
 from rankfrag.design import check_freeze
+
+
+def launch_cell(arguments):
+    previous = sys.argv
+    try:
+        # Keep the verified public archive in the process cache across cells.
+        sys.argv = [str(Path(__file__).with_name("run_cells.py")), *arguments]
+        runpy.run_path(sys.argv[0], run_name="__main__")
+    finally:
+        sys.argv = previous
 
 
 def main():
@@ -66,10 +77,8 @@ def main():
             if minutes_left <= 0:
                 raise TimeoutError(f"Incomplete block must be quarantined before retry: {paths}")
             gguf = args.artifacts / model / f"{quant}.gguf"
-            subprocess.run(
+            launch_cell(
                 [
-                    sys.executable,
-                    str(Path(__file__).with_name("run_cells.py")),
                     "--partition", "core",
                     "--model", model,
                     "--quant", quant,
@@ -83,8 +92,7 @@ def main():
                     "--benchmarks", benchmark,
                     "--templates", template,
                     "--max-minutes", str(minutes_left),
-                ],
-                check=True,
+                ]
             )
             if not path.exists() or len(path.read_bytes().splitlines()) != expected:
                 raise TimeoutError(f"Incomplete block must be quarantined before retry: {paths}")

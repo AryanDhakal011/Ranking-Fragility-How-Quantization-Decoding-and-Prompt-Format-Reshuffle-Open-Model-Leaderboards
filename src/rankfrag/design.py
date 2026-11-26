@@ -6,7 +6,7 @@ from pathlib import Path
 
 import yaml
 
-from .publication import check_publication
+from .publication import check_publication, matches_publication_append
 
 PLAN = Path("prereg/frozen_plan.json")
 MANIFEST = Path("configs/manifest.csv")
@@ -33,7 +33,11 @@ FROZEN_PATHS = (
     "scripts/simulate_reversal_v11.py",
     "scripts/simulate_prediction_v11.py",
     "scripts/simulate_bca_v12.py",
-    "scripts/stage_registration_v12.py",
+    "scripts/stage_registration_v13.py",
+    "scripts/record_publication.py",
+    "scripts/check_estimand_bias_v13.py",
+    "scripts/check_interval_coverage_v13.py",
+    "scripts/crosscheck_headline.py",
     "scripts/export_release.py",
     "requirements.lock",
     "requirements-conversion.lock",
@@ -66,6 +70,9 @@ def check_freeze():
         ).strip()
     except subprocess.CalledProcessError as error:
         raise RuntimeError("Core execution requires the prereg-v1 Git tag.") from error
+    preregistration = "prereg/PREREGISTRATION.md"
+    if changed.splitlines() == [preregistration] and matches_publication_append(TAG, preregistration):
+        changed = ""
     if changed or untracked:
         raise RuntimeError(f"Frozen inputs differ from registration: {changed} {untracked}")
     plan = json.loads(PLAN.read_text("utf-8"))
@@ -74,7 +81,7 @@ def check_freeze():
     if not manifest or plan["manifest_sha256"] != file_sha256(MANIFEST):
         raise RuntimeError("Frozen manifest is empty or its hash differs.")
     if plan.get("decisiveness_interval") != 0.95:
-        raise RuntimeError("The v1.2 design uses 95% decisiveness intervals.")
+        raise RuntimeError("The main design uses 95% decisiveness intervals.")
     if plan.get("study_mode") not in {"estimation", "confirmatory"} or not plan.get(
         "primary_rank_estimands"
     ):

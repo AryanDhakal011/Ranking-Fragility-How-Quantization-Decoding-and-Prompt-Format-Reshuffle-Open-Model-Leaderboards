@@ -79,12 +79,16 @@ def main():
     parser.add_argument("--models", nargs=5, required=True)
     parser.add_argument("--trials", type=int, default=1000)
     parser.add_argument("--seed", type=int, default=20261126)
+    parser.add_argument("--item-counts", nargs=3, type=int)
     args = parser.parse_args()
     if len(set(args.models)) != 5 or args.trials < 1:
         parser.error("Use five distinct models and a positive trial count.")
-    for index, benchmark in enumerate(BENCHMARKS):
+    sizes = args.item_counts or [len(read_subset(bench, "core")) for bench in BENCHMARKS]
+    for index, (benchmark, n) in enumerate(zip(BENCHMARKS, sizes, strict=True)):
+        if not n:
+            continue
+        read_subset(benchmark, "core", prefix=n)
         pilot = pilot_tensor(args.root, args.models, benchmark)
-        n = len(read_subset(benchmark, "core"))
         for result in simulate(pilot, n, args.trials, args.seed + index):
             print(json.dumps({"benchmark": benchmark, "n": n, "trials": args.trials, **result}))
 

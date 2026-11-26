@@ -23,7 +23,7 @@ def test_gsm_content_and_no_gold(template):
     assert item.question in prompt.content
     assert item.gold not in prompt.content
     assert prompt.max_tokens == 400
-    assert prompt.grammar is None
+    assert not prompt.letter_choices
 
 
 def test_stratification_is_deterministic():

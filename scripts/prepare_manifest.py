@@ -29,8 +29,10 @@ if len(design["models"]) != 5 or len(set(design["models"])) != 5:
     parser.error("Select five unique registered model IDs for the confirmatory roster.")
 if len({models[model]["family"] for model in design["models"]}) < 3:
     parser.error("Select models from at least three families.")
-if set(design["benchmarks"]) != {"mmlu", "arc", "hellaswag"}:
-    parser.error("Confirmatory benchmarks must be MMLU, ARC-Challenge, and HellaSwag.")
+if set(design["benchmarks"]) != {"mmlu", "arc", "hellaswag"} and not (
+    set(design["benchmarks"]) == {"mmlu", "arc"} and design.get("budget_cuts")
+):
+    parser.error("Use the three planned benchmarks, or document the Tier 1 budget fallback.")
 if design["slots"] < 1 or not design["gpu_name"].strip():
     parser.error("Record the calibrated GPU and slot count.")
 
@@ -98,6 +100,7 @@ plan = {
     "decisiveness_interval": design.get("decisiveness_interval"),
     "study_mode": design.get("study_mode"),
     "primary_rank_estimands": design.get("primary_rank_estimands"),
+    "budget_cuts": design.get("budget_cuts", []),
     "t0_stop_at_blank_line": t0_stop,
     "gpu_name": design["gpu_name"],
     "slots": design["slots"],

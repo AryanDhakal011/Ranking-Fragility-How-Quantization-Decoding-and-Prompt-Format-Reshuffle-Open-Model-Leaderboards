@@ -59,6 +59,7 @@ def cell(root, registry, model, quant, benchmark, template, n=60, rule=None):
         "slots": 1,
         "llamacpp_commit": LLAMA_COMMIT,
         "arm": "greedy",
+        "L_rule": "letter_token_ids_v1",
         "seed": None,
     }
     if rule:
@@ -168,8 +169,10 @@ def main():
         )
     relative = Path(QWEN) / "Q4_K_M/mmlu/T4__greedy.jsonl"
     result["one_slot_repeat"] = compare(
-        args.original_parity / "results/parity/cuda/1" / relative,
-        reserve / "repeats/single-slot" / relative,
+        reserve / relative, reserve / "repeats/single-slot" / relative
+    )
+    result["one_slot_vs_legacy"] = compare(
+        args.original_parity / "results/parity/cuda/1" / relative, reserve / relative
     )
     speeds, hours = [], {}
     for benchmark in BENCHMARKS:

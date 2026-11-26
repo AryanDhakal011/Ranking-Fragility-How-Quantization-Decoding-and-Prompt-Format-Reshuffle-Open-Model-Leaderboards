@@ -1,5 +1,12 @@
 # Research decisions
 
+## Final wrap-up v1.3
+
+- Keep estimation as the locked study mode. Use the four explicitly enumerated variants, including Q3_K_M, and name all four in the manuscript instead of describing the set with a bit-width floor.
+- Compare scoring arms to their own F16/T0 references on the same deployed settings. Retain the fixed L reference as a leaderboard-practice comparison. Equal population reversal counts with unequal margins still induced a roughly 5.7-point observed contrast under either reference, so report scoring contrasts as points with a reference-policy sensitivity range.
+- Four templates are already required. If the measured budget needs cuts, reduce HellaSwag first, preserve the four-template floor, then reduce MMLU and ARC-Challenge counts. Use complete Tier 1 as the last allowed fallback.
+- Publish the immutable freeze via a GitHub Release after the author enables the repository in Zenodo. Verify the archived tagged contents and append the verified URLs and timestamps in a second commit.
+
 ## Finish-line handoff v1.2
 
 - Fix CUDA and one slot across the main grid. Use the 1,440 matched stop pairs to select the 64-token guarded or no-stop policy. Preserve T4 as the calibrated GPU and run each model/template/benchmark block in one session across all four precisions.
@@ -40,3 +47,7 @@
 - Mark the H3a contrast exploratory under the tested procedures. On the three-benchmark, five-model grid, the bootstrap and simultaneous-direction candidates returned 1,000 and zero rejections, respectively, in 1,000 trials of the equal-rate offsetting null. Both lie outside the v1.1 acceptance band. Keep the 3-point threshold for interpreting the exploratory estimate and retain the separate H3b direction criterion.
 
 - Keep H2 exploratory under the tested procedures. The studentized contrast preserved the cross-item point estimator and exceeded 0.8 simulated power at 10% RRV, but the tested composite null boundary rejected 1.8% of the time. Its candidate results do not qualify for Holm.
+
+### One-token scoring correction
+
+The pre-freeze pilots reproduced a whitespace-only answer under the character-level optional-space grammar. Rule `letter_token_ids_v1` uses IDs whose single-token decoded form is one of A, B, C, or D, with an optional accompanying leading space allowed where the template permits it. The guarded-stop and throughput audits rerun under that rule. The updated repeat compares two corrected one-slot runs and retains the earlier-run comparison separately.

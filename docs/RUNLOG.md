@@ -59,3 +59,8 @@
 - Set one-slot CUDA in the draft settings. Built a combined audit for the two private jobs and started a local watcher to retrieve and validate their outputs through the Kaggle CLI. The audit estimates inference cost from measured largest-F16 and smallest-Q3 timing cells, with the 25% reserve.
 - Rejected scoring-label swaps for the nonexchangeable equal-reversal null. Ran the last paired BCa repair on 1,000 full-grid null simulations. It rejected 969, with 31 undefined intervals. Closed inference repair and designated the study as estimation.
 - Implemented the posterior-weighted fallback, gated protocol staging, private campaign worker, paper result macros, and a parsed-output release exporter. The core grid remains locked until the public GitHub and Zenodo receipt matches the tagged protocol.
+
+## Wrap-up handoff v1.3
+
+- The two private prereq notebooks stopped on invalid constrained answers at Q3_K_M. The saved Kaggle logs identify Qwen3-1.7B and SmolLM2-1.7B, and a replay with the same checkpoints on the pinned CPU engine reproduced a standalone space token on both flagged items. The character grammar admitted a space as an unfinished answer, which exceeds the one-token scoring definition. Constraining to verified token IDs returned complete letters on both items.
+- Recovered the legacy Qwen pilot archive and reserve before resubmission. The new private combined job rebuilds one CUDA runtime, runs fresh pilots using the corrected scoring rule, and writes validation and timing artifacts. Legacy outputs remain separate. No core items ran.

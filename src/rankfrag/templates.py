@@ -46,7 +46,7 @@ class Prompt:
     chat: bool
     system: str | None
     constrained_suffix: str
-    grammar: str | None
+    letter_choices: tuple[str, ...]
     stop: tuple[str, ...]
     max_tokens: int
 
@@ -56,18 +56,21 @@ def build_prompt(item: Item, template: str, no_think: str | None = None) -> Prom
         content = GSM_TEMPLATES[template].format(q=item.question)
         chat = template == "G2"
         stop = () if chat else ("\n\nQuestion:", "\n\nProblem:")
-        return Prompt(content, chat, None, "", None, stop, 400)
+        return Prompt(content, chat, None, "", (), stop, 400)
     content = MC_TEMPLATES[template].format(
         subj=item.subject, q=item.question, **dict(zip("abcd", item.options, strict=True))
     )
     if template in ("T4", "T5") and no_think == "smollm3":
         content = "/no_think\n" + content
+    letters = tuple("ABCD")
+    if template != "T2":
+        letters += tuple(f" {letter}" for letter in letters)
     return Prompt(
         content,
         template in ("T4", "T5"),
         "You are a helpful assistant." if template == "T5" else None,
         {"T4": "The correct answer is:", "T5": "Answer:"}.get(template, ""),
-        "root ::= [A-D]" if template == "T2" else 'root ::= " "? [A-D]',
+        letters,
         (),
         32,
     )

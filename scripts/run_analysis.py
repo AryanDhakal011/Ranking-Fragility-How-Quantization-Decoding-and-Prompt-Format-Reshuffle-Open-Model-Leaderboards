@@ -7,11 +7,12 @@ import pandas as pd
 import yaml
 
 from rankfrag.analysis.decompose import cross_item_variance, orthogonal_effects
-from rankfrag.analysis.inference import centered_bootstrap_p, format_trends
+from rankfrag.analysis.inference import format_trends
 from rankfrag.analysis.load import assemble, read_grid
 from rankfrag.analysis.metrics import bounds, budget_curve, evaluate
 from rankfrag.analysis.predictor import evaluate_predictor, predictor_rows
-from rankfrag.analysis.summary import HEADLINE, global_reversal_p, pooled_rates, split_half
+from rankfrag.analysis.scoring import METHODS, RANK_METRICS, scoring_estimates
+from rankfrag.analysis.summary import HEADLINE, pooled_rates, split_half
 from rankfrag.design import check_freeze
 
 parser = argparse.ArgumentParser(description="Analyze complete, registered greedy result shards.")
@@ -27,6 +28,9 @@ registry = {m["id"]: m for m in models_yaml["candidates"] + models_yaml["substit
 accuracy, ranks, variance, formats, curve, probes, pairs = [], [], [], [], [], [], []
 mc_results, noise, excess_flips, corrected_variance, prediction_panels = [], [], [], [], []
 format_bootstrap = {}
+scoring_rows, scoring_differences, accuracy_drops, robustness = [], [], [], []
+matched_contrasts = []
+context_draws = {}
 for benchmark, grid in grids.items():
     models, settings, contexts, correctness = assemble(benchmark, grid)
     reference = contexts.index(
@@ -46,6 +50,7 @@ for benchmark, grid in grids.items():
             values = r["accuracy"][:, i, j]
             accuracy.append([*common, model, correctness.shape[-1], values[0], *bounds(values[1:])])
         if i != reference:
+            context_draws.setdefault((quant, template, scoring), []).append((r, i))
             for metric in ("dprr", "weighted_reversal", "any_flip", "tau", "regret", "top1"):
                 values = r[metric][:, i].astype(float)
                 ranks.append(
@@ -57,6 +62,7 @@ for benchmark, grid in grids.items():
                         r["numerator"][0, i] if metric == "dprr" else None,
                         r["denominator"][0, i] if metric == "dprr" else None,
                         int(np.isfinite(values[1:]).sum()),
+                        float((~np.isfinite(values[1:])).mean()),
                     ]
                 )
         pair = 0
@@ -80,6 +86,11 @@ for benchmark, grid in grids.items():
                     ]
                 )
                 pair += 1
+        base = ("F16", template, scoring)
+        if quant != "F16" and base in contexts:
+            change = r["accuracy"][:, contexts.index(base)] - r["accuracy"][:, i]
+            for j, model in enumerate(models):
+                accuracy_drops.append([*common, model, change[0, j], *bounds(change[1:, j])])
     for (model, quant, template), rows in grid.items():
         invalid = [row for row in rows if row["strict_pred"] is None]
         failures = np.asarray([row["strict_pred"] is None for row in rows])
@@ -94,6 +105,8 @@ for benchmark, grid in grids.items():
                 len(invalid),
                 sum(row["lenient_pred"] is not None for row in invalid),
                 sum(row["strict_pred"] is not None and not row["strict_correct"] for row in rows),
+                len(invalid) / len(rows),
+                *bounds(format_bootstrap[benchmark, model, quant, template] / len(rows)),
             ]
         )
     for strategy, rows in budget_curve(
@@ -102,6 +115,89 @@ for benchmark, grid in grids.items():
         curve.extend([benchmark, strategy, *row] for row in rows)
     if benchmark != "gsm8k":
         mc_results.append((contexts, reference, r))
+        score_results = scoring_estimates(
+            correctness,
+            contexts,
+            common=r,
+            replicates=plan["bootstrap_replicates"],
+            seed=plan["seed"] + sorted(grids).index(benchmark),
+        )
+        for (policy, method), result in score_results.items():
+            for metric in RANK_METRICS:
+                values = result[metric]
+                scoring_rows.append(
+                    [
+                        benchmark,
+                        policy,
+                        method,
+                        metric,
+                        values[0],
+                        *bounds(values[1:]),
+                        result["denominator"][0] if metric == "dprr" else None,
+                        float((~np.isfinite(values[1:])).mean()),
+                    ]
+                )
+        for method in METHODS[1:]:
+            for metric in RANK_METRICS:
+                differences = {
+                    policy: score_results[policy, method][metric]
+                    - score_results[policy, "L"][metric]
+                    for policy in ("leaderboard_practice", "matched_reference")
+                }
+                practice, matched = (differences[policy] for policy in differences)
+                sensitivity = [d[0] for d in differences.values() if np.isfinite(d[0])]
+                scoring_differences.append(
+                    [
+                        benchmark,
+                        method,
+                        metric,
+                        matched[0],
+                        practice[0],
+                        min(sensitivity, default=np.nan),
+                        max(sensitivity, default=np.nan),
+                    ]
+                )
+                if method == "G-strict" and metric == "dprr":
+                    matched_contrasts.append(matched)
+        if HEADLINE in contexts:
+            target = contexts.index(HEADLINE)
+            changes = [
+                (
+                    "prefix",
+                    str(fraction),
+                    correctness[..., : int(correctness.shape[-1] * fraction)],
+                    0.95,
+                )
+                for fraction in (0.50, 0.75, 1.0)
+            ]
+            if len(models) >= 3:
+                changes.extend(
+                    ("leave_one_model_out", model, np.delete(correctness, j, axis=1), 0.95)
+                    for j, model in enumerate(models)
+                )
+            changes.append(("decisiveness", "0.90", correctness, 0.90))
+            for sensitivity, selection, data, level in changes:
+                estimate = evaluate(
+                    data,
+                    reference,
+                    replicates=plan["bootstrap_replicates"],
+                    seed=plan["seed"],
+                    interval=level,
+                )
+                for metric in RANK_METRICS:
+                    draws = estimate[metric][:, target]
+                    robustness.append(
+                        [
+                            benchmark,
+                            sensitivity,
+                            selection,
+                            metric,
+                            float(draws[0]),
+                            *bounds(draws[1:]),
+                            estimate["denominator"][0, target],
+                            float((~np.isfinite(draws[1:])).mean()),
+                        ]
+                    )
         half, excess = split_half(correctness, reference, seed=plan["seed"])
         noise.append((benchmark, np.mean(half), *bounds(half)))
         for index in deployed:
@@ -152,7 +248,6 @@ for benchmark, grid in grids.items():
                 "contrast": contrast[0],
                 "basic_ci_lo": 2 * contrast[0] - hi,
                 "basic_ci_hi": 2 * contrast[0] - lo,
-                "candidate_p": centered_bootstrap_p(contrast[0], contrast[1:], 0.0),
             }
         )
         panel = (benchmark, models, contexts, reference, r, registry)
@@ -161,11 +256,34 @@ for benchmark, grid in grids.items():
 
 pooled = pooled_rates(mc_results)
 distributions = {row["scope"]: row.pop("distribution") for row in pooled}
-strict = distributions["G-strict"] - distributions["L"]
-p_value = global_reversal_p(mc_results)
+strict = np.mean(matched_contrasts, axis=0)
+pooled_contexts, quant_groups = [], {}
+
+
+def summarize_panel(group, metric):
+    denominator = sum(result["denominator"][:, index] for result, index in group)
+    if metric == "dprr":
+        numerator = sum(result["numerator"][:, index] for result, index in group)
+        draws = np.divide(
+            numerator, denominator, out=np.full(len(denominator), np.nan), where=denominator > 0
+        )
+    else:
+        draws = np.mean([result[metric][:, index] for result, index in group], axis=0)
+    return draws[0], *bounds(draws[1:]), denominator[0], float((~np.isfinite(draws[1:])).mean())
+
+
+for (quant, template, scoring), group in sorted(context_draws.items()):
+    quant_groups.setdefault((quant, scoring), []).extend(group)
+    for metric in RANK_METRICS:
+        pooled_contexts.append([quant, template, scoring, metric, *summarize_panel(group, metric)])
+quant_rows = [
+    [quant, scoring, metric, *summarize_panel(group, metric)]
+    for (quant, scoring), group in sorted(quant_groups.items())
+    for metric in RANK_METRICS
+]
 paper_metrics = [
     ("headline_dprr", distributions["headline"][0], *bounds(distributions["headline"][1:])),
-    ("strict_minus_constrained_dprr", strict[0], *bounds(strict[1:])),
+    ("strict_minus_constrained_dprr", strict[0], np.nan, np.nan),
 ]
 for metric in ("weighted_reversal", "tau", "regret", "top1"):
     groups = [
@@ -211,11 +329,80 @@ tables = {
         excess_flips, columns=[*context_cols, "mean_excess_flip", "p025", "p975"]
     ),
     "paper_metrics": pd.DataFrame(paper_metrics, columns=["metric", "value", "ci_lo", "ci_hi"]),
-    "reversal_existence": pd.DataFrame([{"candidate_p": p_value}]),
+    "scoring_estimates": pd.DataFrame(
+        scoring_rows,
+        columns=[
+            "benchmark",
+            "policy",
+            "scoring",
+            "metric",
+            "value",
+            "ci_lo",
+            "ci_hi",
+            "decisive_pair_contexts",
+            "undefined_fraction",
+        ],
+    ),
+    "scoring_sensitivity": pd.DataFrame(
+        scoring_differences,
+        columns=[
+            "benchmark",
+            "scoring",
+            "metric",
+            "matched_reference",
+            "leaderboard_practice",
+            "sensitivity_lo",
+            "sensitivity_hi",
+        ],
+    ),
+    "accuracy_drops": pd.DataFrame(
+        accuracy_drops, columns=[*context_cols, "model", "f16_minus_quant", "ci_lo", "ci_hi"]
+    ),
+    "robustness": pd.DataFrame(
+        robustness,
+        columns=[
+            "benchmark",
+            "sensitivity",
+            "selection",
+            "metric",
+            "value",
+            "ci_lo",
+            "ci_hi",
+            "decisive_pairs",
+            "undefined_fraction",
+        ],
+    ),
     "format_trend": pd.DataFrame(format_trends(formats, format_bootstrap)),
     "ranking_variance_inference": pd.DataFrame(corrected_variance),
     "accuracy_cells": pd.DataFrame(
         accuracy, columns=[*context_cols, "model", "n_items", "acc", "ci_lo", "ci_hi"]
+    ),
+    "pooled_context_metrics": pd.DataFrame(
+        pooled_contexts,
+        columns=[
+            "quant",
+            "template",
+            "scoring",
+            "metric",
+            "value",
+            "ci_lo",
+            "ci_hi",
+            "decisive_pair_contexts",
+            "undefined_fraction",
+        ],
+    ),
+    "by_quantization": pd.DataFrame(
+        quant_rows,
+        columns=[
+            "quant",
+            "scoring",
+            "metric",
+            "value",
+            "ci_lo",
+            "ci_hi",
+            "decisive_pair_contexts",
+            "undefined_fraction",
+        ],
     ),
     "rank_metrics": pd.DataFrame(
         ranks,
@@ -228,6 +415,7 @@ tables = {
             "numerator",
             "denominator",
             "valid_replicates",
+            "undefined_fraction",
         ],
     ),
     "pair_context": pd.DataFrame(
@@ -257,6 +445,9 @@ tables = {
             "invalid",
             "recovered",
             "parseable_error",
+            "failure_rate",
+            "ci_lo",
+            "ci_hi",
         ],
     ),
     "quality": pd.DataFrame(

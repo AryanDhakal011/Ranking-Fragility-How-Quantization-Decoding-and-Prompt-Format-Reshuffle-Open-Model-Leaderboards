@@ -36,9 +36,15 @@ env = os.environ.copy()
 env["LD_LIBRARY_PATH"] = os.pathsep.join(
     part for part in (str(destination), env.get("LD_LIBRARY_PATH")) if part
 )
-version = subprocess.check_output(
-    [str(destination / "llama-server"), "--version"], stderr=subprocess.STDOUT, text=True, env=env
-)
+try:
+    version = subprocess.check_output(
+        [str(destination / "llama-server"), "--version"],
+        stderr=subprocess.STDOUT,
+        text=True,
+        env=env,
+    )
+except subprocess.CalledProcessError as error:
+    raise RuntimeError(f"Cached CUDA executable failed: {error.output.strip()}") from error
 match = re.search(r"\bcommit ([a-f\d]{7,40})\)", version)
 if not match or not LLAMA_COMMIT.startswith(match[1]):
     raise RuntimeError(f"Unexpected engine version in cached CUDA build: {version.strip()}")
