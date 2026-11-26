@@ -8,7 +8,12 @@ import pandas as pd
 
 QUANTS = ["F16", "Q8_0", "Q4_K_M", "Q3_K_M"]
 SCORERS = ["L", "G-strict", "G-lenient"]
-BENCHMARKS = {"mmlu": "MMLU", "arc": "ARC-Challenge", "hellaswag": "HellaSwag"}
+BENCHMARKS = {
+    "mmlu": "MMLU",
+    "arc": "ARC-Challenge",
+    "hellaswag": "HellaSwag",
+    "gsm8k": "GSM8K",
+}
 STYLES = [("#222222", "o", "-"), ("#0072B2", "s", "--"), ("#D55E00", "^", ":")]
 QUANT_X = {value: index for index, value in enumerate(QUANTS)}
 
@@ -127,9 +132,10 @@ def make_figures(processed: Path, out: Path, calibration):
         axes[0, -1].legend(loc="best", fontsize=6, frameon=False)
         save(fig, out, "reference_headline_slope")
 
-    shares = (
-        table("decomposition").groupby(["benchmark", "ranking_relevant"])["share"].sum().unstack()
-    )
+    terms = table("decomposition")
+    terms = terms[~terms.term.isin(["model", "RRV"])]
+    sums = terms.groupby(["benchmark", "ranking_relevant"])["SS"].sum().unstack()
+    shares = sums.div(sums.sum(axis=1).replace(0, np.nan), axis=0)
     if not shares.empty:
         fig, ax = plt.subplots(figsize=(5.4, 2.5), layout="constrained")
         stacked = shares.reindex(columns=[False, True], fill_value=0)
@@ -201,3 +207,46 @@ def make_figures(processed: Path, out: Path, calibration):
         ax.legend(frameon=False, fontsize=8)
         finish(ax, "Item-level prediction agreement")
         save(fig, out, "backend_noise")
+
+    budget = table("budget_curve")
+    if not budget.empty:
+        fig, ax = plt.subplots(figsize=(6, 3), layout="constrained")
+        for (benchmark, strategy), rows in budget.groupby(["benchmark", "strategy"]):
+            color, marker, _ = STYLES[list(BENCHMARKS).index(benchmark) % len(STYLES)]
+            label = f"{BENCHMARKS[benchmark]} · {strategy}"
+            ax.plot(
+                rows.k,
+                rows.tau_median,
+                color=color,
+                marker=marker,
+                markevery=0.2,
+                linestyle="--" if strategy == "stratified" else "-",
+                label=label,
+            )
+        ax.set_xlabel("Number of evaluated contexts")
+        ax.legend(frameon=False, fontsize=7, ncol=2)
+        finish(ax, "Median rank agreement")
+        save(fig, out, "budget_curve")
+
+    predictors = table("predictor_eval")
+    if "auroc" in predictors and predictors.auroc.notna().any():
+        fig, ax = plt.subplots(figsize=(6, 2.8), layout="constrained")
+        labels = sorted(predictors.model.unique())
+        for idx, ((fold, rows), style) in enumerate(
+            zip(predictors.groupby("fold", sort=True), STYLES)
+        ):
+            color, marker, _ = style
+            y = np.arange(len(labels)) + 0.13 * (idx - 1)
+            ax.scatter(
+                rows.set_index("model").reindex(labels).auroc,
+                y,
+                color=color,
+                marker=marker,
+                label=BENCHMARKS.get(fold, fold),
+            )
+        ax.axvline(0.5, color="#555555", linestyle=":")
+        ax.set_yticks(range(len(labels)), labels)
+        ax.set_xlim(0, 1)
+        ax.set_xlabel("Held-out AUROC")
+        ax.legend(frameon=False, fontsize=7)
+        save(fig, out, "predictor_eval")

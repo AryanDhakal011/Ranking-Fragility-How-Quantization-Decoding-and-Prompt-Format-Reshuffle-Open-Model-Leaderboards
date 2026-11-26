@@ -19,10 +19,16 @@ parser = argparse.ArgumentParser(description="Analyze complete, registered greed
 parser.add_argument("--raw", type=Path, default=Path("results/raw"))
 parser.add_argument("--out", type=Path, default=Path("results/processed"))
 parser.add_argument("--quality-reviews", type=Path)
+parser.add_argument(
+    "--quota-exhausted",
+    action="store_true",
+    help="Apply the registered missing-block fallback after recording the exhausted quota.",
+)
 args = parser.parse_args()
 plan, manifest = check_freeze()
 reviews = json.loads(args.quality_reviews.read_text("utf-8")) if args.quality_reviews else None
-grids, quality = read_grid(args.raw, manifest, plan, reviews)
+exclusions = {} if args.quota_exhausted else None
+grids, quality = read_grid(args.raw, manifest, plan, reviews, exclusions=exclusions)
 models_yaml = yaml.safe_load(Path("configs/models.yaml").read_text("utf-8"))
 registry = {m["id"]: m for m in models_yaml["candidates"] + models_yaml["substitutes"]}
 accuracy, ranks, variance, formats, curve, probes, pairs = [], [], [], [], [], [], []
@@ -212,6 +218,8 @@ for benchmark, grid in grids.items():
             for t in templates
             for s in ("L", "G-strict", "G-lenient")
         ]
+        if len(templates) < 2 or len(quants) < 2:
+            continue
         scores = r["accuracy"][:, order].transpose(0, 2, 1)
         values = scores.reshape(-1, len(models), len(quants), len(templates), 3)
         sums, rrv = orthogonal_effects(values)
@@ -235,19 +243,18 @@ for benchmark, grid in grids.items():
             .reshape(-1, len(models), len(quants), len(templates), 3)
         )
         relevant, remaining = cross_item_variance(item_grids, r["bootstrap_weights"])
-        margin = 0.05
-        contrast = relevant - margin * remaining
-        lo, hi = bounds(contrast[1:])
+        share = np.divide(
+            relevant, remaining, out=np.full_like(relevant, np.nan), where=remaining > 0
+        )
+        lo, hi = bounds(share[1:])
         corrected_variance.append(
             {
                 "benchmark": benchmark,
-                "margin": margin,
                 "relevant_ss": relevant[0],
                 "remaining_ss": remaining[0],
-                "corrected_share": relevant[0] / remaining[0] if remaining[0] > 0 else np.nan,
-                "contrast": contrast[0],
-                "basic_ci_lo": 2 * contrast[0] - hi,
-                "basic_ci_hi": 2 * contrast[0] - lo,
+                "corrected_share": share[0],
+                "ci_lo": lo,
+                "ci_hi": hi,
             }
         )
         panel = (benchmark, models, contexts, reference, r, registry)
@@ -321,6 +328,10 @@ if np.isfinite(gain):
         gain_draws.append(prediction_gain(evaluate_predictor(rows)))
 paper_metrics.append(("heldout_auroc_gain", gain, *bounds(gain_draws)))
 args.out.mkdir(parents=True, exist_ok=True)
+if exclusions is not None:
+    (args.out / "missing_blocks.json").write_text(
+        json.dumps(exclusions, indent=2) + "\n", encoding="utf-8"
+    )
 context_cols = ["benchmark", "quant", "template", "scoring"]
 tables = {
     "pooled_rank_metrics": pd.DataFrame(pooled),
@@ -373,7 +384,7 @@ tables = {
         ],
     ),
     "format_trend": pd.DataFrame(format_trends(formats, format_bootstrap)),
-    "ranking_variance_inference": pd.DataFrame(corrected_variance),
+    "ranking_variance_sensitivity": pd.DataFrame(corrected_variance),
     "accuracy_cells": pd.DataFrame(
         accuracy, columns=[*context_cols, "model", "n_items", "acc", "ci_lo", "ci_hi"]
     ),

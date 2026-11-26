@@ -112,8 +112,8 @@ def test_analysis_entry_point_recovers_planted_reversal(tmp_path, monkeypatch, c
     points = pd.read_parquet(output / "paper_metrics.parquet").set_index("metric")
     assert points.loc["headline_dprr", "value"] == 1
     assert points.loc["strict_minus_constrained_dprr", "value"] == 0
-    variance = pd.read_parquet(output / "ranking_variance_inference.parquet").iloc[0]
-    assert variance["contrast"] > 0
+    variance = pd.read_parquet(output / "ranking_variance_sensitivity.parquet").iloc[0]
+    assert variance["relevant_ss"] > 0
     assert variance["corrected_share"] > 0.95
     release = tmp_path / "release"
     monkeypatch.setattr(

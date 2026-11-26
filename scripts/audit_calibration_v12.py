@@ -228,6 +228,19 @@ def main():
             "matching": matched,
             "baseline_truncations": baseline_caps,
             "guarded_truncations": stop_caps,
+            "cells": [
+                {
+                    "model": model,
+                    "quant": quant,
+                    "benchmark": benchmark,
+                    "template": template,
+                    "pairs": 6,
+                    "matching": matching,
+                    "baseline_truncations": initial_caps,
+                    "guarded_truncations": guarded_caps,
+                }
+                for model, quant, benchmark, template, matching, initial_caps, guarded_caps in reports
+            ],
         },
         "throughput": speeds,
         "projected_inference_gpu_hours": hours,

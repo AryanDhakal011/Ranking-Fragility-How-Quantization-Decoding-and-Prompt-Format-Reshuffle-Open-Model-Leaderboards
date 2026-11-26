@@ -46,8 +46,13 @@ def export(args):
     approval = (
         json.loads(args.quality_reviews.read_text(encoding="utf-8")) if args.quality_reviews else {}
     )
-    grids, _quality = read_grid(args.raw, manifest, plan, approval)
+    exclusions = {} if args.quota_exhausted else None
+    grids, _quality = read_grid(args.raw, manifest, plan, approval, exclusions=exclusions)
     args.out.mkdir(parents=True, exist_ok=False)
+    if exclusions is not None:
+        (args.out / "missing_blocks.json").write_text(
+            json.dumps(exclusions, indent=2) + "\n", encoding="utf-8"
+        )
     raw = args.out / "parsed-results"
     adjusted_reviews = {}
     for benchmark, grid in sorted(grids.items()):
@@ -88,6 +93,7 @@ def main():
     parser.add_argument("--raw", type=Path, default=Path("results/raw"))
     parser.add_argument("--quality-reviews", type=Path)
     parser.add_argument("--out", type=Path, required=True)
+    parser.add_argument("--quota-exhausted", action="store_true")
     export(parser.parse_args())
 
 

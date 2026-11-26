@@ -67,13 +67,16 @@ def generation_empty(row):
     raise ValueError("Missing generation text or validated empty-output flag.")
 
 
-def read_grid(root, manifest, plan, quality_reviews=None):
+def read_grid(root, manifest, plan, quality_reviews=None, *, exclusions=None):
+    if exclusions is not None and exclusions:
+        raise ValueError("Exclusion record must be empty before reading the grid.")
     approvals = quality_reviews or {}
     root = Path(root)
     grids = defaultdict(dict)
     quality = []
     seen = set()
     hardware_blocks = {}
+    incomplete = set()
     for cell in manifest:
         model = cell["model"]
         quant = cell["quant"]
@@ -83,6 +86,9 @@ def read_grid(root, manifest, plan, quality_reviews=None):
         subset = plan["benchmarks"][bench]
         ids = read_subset(bench, "core", expected_hash=subset["subset_sha256"], prefix=subset["n"])
         rows = {}
+        if exclusions is not None and not path.exists():
+            incomplete.add((model, bench, template))
+            continue
         with path.open(encoding="utf-8") as lines:
             for line in lines:
                 row = json.loads(line)
@@ -92,6 +98,9 @@ def read_grid(root, manifest, plan, quality_reviews=None):
                 seen.add(key)
                 rows[item] = row
         if set(ids) != rows.keys():
+            if exclusions is not None and rows.keys() <= set(ids):
+                incomplete.add((model, bench, template))
+                continue
             raise ValueError(f"Incomplete or unexpected item IDs in {path}")
         order = [rows[item] for item in ids]
         empty = np.mean([generation_empty(row) for row in order])
@@ -102,6 +111,24 @@ def read_grid(root, manifest, plan, quality_reviews=None):
                 raise ValueError(f"Quality review needed for {path}. Inspect and log the decision.")
         quality.append((model, quant, bench, template, empty, truncated))
         grids[bench][model, quant, template] = order
+    if exclusions is not None:
+        missing_templates = {(bench, template) for _, bench, template in incomplete}
+        for bench, grid in list(grids.items()):
+            if (bench, "T0") in missing_templates:
+                del grids[bench]
+            else:
+                grids[bench] = {
+                    key: value
+                    for key, value in grid.items()
+                    if (bench, key[2]) not in missing_templates
+                }
+        exclusions.update(
+            incomplete_blocks=sorted(incomplete),
+            excluded_rank_templates=sorted(missing_templates),
+            retained_rows=sum(len(rows) for grid in grids.values() for rows in grid.values()),
+        )
+        if not grids:
+            raise RuntimeError("No benchmark retains a complete five-model reference.")
     return grids, quality
 
 
